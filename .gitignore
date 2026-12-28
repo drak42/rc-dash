@@ -1,0 +1,6 @@
+.venv/
+.pio/
+.vscode/
+sim/out/
+__pycache__/
+.made-by-make_public

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><!-- Copyright (c) 2026 Christopher Eslick. SPDX-License-Identifier: GPL-3.0-or-later --><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RC Dash</title>
+<style>
+:root{--bg:#f1f2ee;--card:#fff;--ink:#14171c;--mut:#5d6570;--line:#d9dcd5;--go:#1f5fe0;--goi:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#111418;--card:#1a1f26;--ink:#eef0f3;--mut:#9aa3af;--line:#2c333d;--go:#5a93ff;--goi:#08101f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}main{max-width:560px;margin:auto;padding:16px 16px 48px}
+h1{font-size:20px;margin:0 0 12px}h2{font-size:16px;margin:0 0 10px}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:12px}
+.dash{background:#050608;border-radius:14px;padding:12px}canvas{width:100%;display:block;border-radius:6px;image-rendering:auto}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row+.row,.row+p,p+.row{margin-top:10px}
+button,select,input{font:inherit;color:inherit;border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:9px 14px;min-height:44px}button{cursor:pointer}button.go{background:var(--go);color:var(--goi);border-color:var(--go);font-weight:600}input[type=text]{flex:1;min-width:130px}
+label.t{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:8px 0}label.t input{width:20px;height:20px;min-height:0;margin:2px 0 0}p{margin:0;color:var(--mut);font-size:14px}:focus-visible{outline:3px solid var(--go);outline-offset:2px}input[type=range]{flex:1;padding:0}
+</style></head><body><main>
+<h1>RC Dash</h1>
+<div class="dash"><canvas id="cv" width="240" height="135" role="img" aria-label="Live preview of the dash screen"></canvas></div>
+<div class="row" style="margin-top:12px"><button id="bn">Next screen</button><button id="bh">Home</button><select id="sz" aria-label="Screen size"><option value="240,135">1.14 inch</option><option value="160,80">0.96 inch</option><option value="320,172">1.47 inch</option><option value="320,170">1.9 inch</option><option value="160,128">1.8 inch</option><option value="240,240">1.3 inch square</option><option value="320,240">2.0 to 2.8 inch</option></select><select id="nt" aria-label="Day or night"><option value="2">Auto</option><option value="0">Day</option><option value="1">Night</option></select></div>
+<section><h2>Connect the car</h2><div class="row"><button class="go" id="bc">Connect by Bluetooth</button></div><p id="st" role="status" style="margin-top:10px">Not connected. The preview above still works.</p></section>
+<section><h2>Live driving</h2>
+<label class="t"><input type="checkbox" id="gps"><span>Use this phone's GPS<br><small>Speed, direction and position come from the phone.</small></span></label>
+<label class="t"><input type="checkbox" id="osm"><span>Show the real streets around me<br><small>Sends your location to the OpenStreetMap Overpass service to fetch the map.</small></span></label>
+<div class="row"><label for="sc">Speed shown</label><select id="sc"><option value="1">Real speed</option><option value="10">Scale speed, 10 times</option></select></div><p id="gs"></p></section>
+<section><h2>Now playing</h2><div class="row"><input type="text" id="mt" maxlength="47" placeholder="Song" aria-label="Song"><input type="text" id="ma" maxlength="39" placeholder="Artist" aria-label="Artist"><button id="bm">Show</button></div></section>
+<section><h2>Message on the dash</h2><div class="row"><input type="text" id="nf" maxlength="31" placeholder="From" aria-label="From"><input type="text" id="nb" maxlength="63" placeholder="Message" aria-label="Message"><button id="bs">Send</button></div></section>
+<p style="margin-top:16px">Map data © OpenStreetMap contributors. Leave this page open while you drive.<br>Work in progress, contributions welcome.<br>© 2026 Christopher Eslick. Free software, GPL-3.0-or-later.</p>
+</main><script>
+const WASM="@@WASM@@";
+//<core>
+const R=6371000,rad=Math.PI/180;
+const toM=(o,la,lo)=>[(lo-o[1])*rad*R*Math.cos(o[0]*rad),(la-o[0])*rad*R];
+const CLS={motorway:2,trunk:2,primary:2,secondary:2,tertiary:1,residential:1,unclassified:1,living_street:1,service:0,track:0,path:0,footway:0,cycleway:0,pedestrian:0};
+const clean=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[|\r\n]/g,' ').replace(/[^\x20-\x7e]/g,'?');
+function prep(els,o){return els.filter(e=>e.geometry&&e.tags&&CLS[e.tags.highway]!==undefined).map(e=>{const p=[];e.geometry.forEach((g,i)=>{const q=toM(o,g.lat,g.lon).map(Math.round),l=p[p.length-1];if(!l||i==e.geometry.length-1||Math.hypot(q[0]-l[0],q[1]-l[1])>7)p.push(q)});return{c:CLS[e.tags.highway],n:e.tags.name||'',max:parseInt(e.tags.maxspeed)*(/mph/.test(e.tags.maxspeed||'')?1.609:1)||0,p}})}
+function segD(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l)):0;return Math.hypot(a[0]+dx*t-p[0],a[1]+dy*t-p[1])}
+const wayD=(w,p)=>{let m=1e9;for(let i=1;i<w.p.length;i++)m=Math.min(m,segD(p,w.p[i-1],w.p[i]));return m};
+function roadLines(ways,pos,max=410){const L=['R:c'];let n=0;for(const w of ways.map(w=>({w,d:wayD(w,pos)-w.c*60})).sort((a,b)=>a.d-b.d).map(x=>x.w)){let s='R:'+w.c,k=0;for(let i=0;i<w.p.length;i++){if(i&&++n>max)break;s+=','+w.p[i];if(++k>=12&&i<w.p.length-1){L.push(s);s='R:'+w.c+','+w.p[i];k=1}}if(k>1)L.push(s);if(n>max)break}L.push('R:e');return L}
+function nearest(ways,pos){let b=null,m=30;for(const w of ways)if(w.n){const d=wayD(w,pos);if(d<m){m=d;b=w}}return b}
+const query=(la,lo,r)=>`[out:json][timeout:20];way(around:${r},${la.toFixed(5)},${lo.toFixed(5)})[highway];out tags geom;`;
+//</core>
+const $=i=>document.getElementById(i),SVC='7c5d0001-5b1e-4f0a-9d3e-52c0da5b0a10',CHR='7c5d0002-5b1e-4f0a-9d3e-52c0da5b0a10';
+let ex,W=240,H=135,ch=null,q=[],busy=false,org=null,pos=[0,0],ways=[],last=null,asked=null,watch=null,loading=false,lastSt='',linked=false;const keep={};
+const enc=new TextEncoder();
+function local(s){if(!ex)return;const b=enc.encode(s);for(let i=0;i<b.length;i+=1000){const c=b.subarray(i,i+1000);new Uint8Array(ex.memory.buffer,ex.input(),1024).set(c);ex.feed(c.length)}}
+async function pump(){if(busy)return;busy=true;try{while(q.length&&ch){const b=q.shift();for(let i=0;i<b.length;i+=180)await ch.writeValueWithResponse(b.subarray(i,i+180))}}catch(e){$('st').textContent='Lost the car: '+e.message}busy=false}
+function send(l){const s=[].concat(l).join('\n')+'\n';if(!linked){linked=true;if(ex)ex.link(1)}local(s);if(ch){if(s[0]=='G'&&q.length>20)return;q.push(enc.encode(s));pump()}}
+function put(k,l){keep[k]=l;send(l)} function hello(){const d=new Date();send(`T:${d.getHours()},${d.getMinutes()}`);if(navigator.getBattery)navigator.getBattery().then(b=>send('B:'+Math.round(b.level*100)))}
+$('bc').onclick=async()=>{if(!navigator.bluetooth){$('st').textContent='This browser has no Bluetooth access. On Android use Chrome. On iPhone use a Web Bluetooth browser such as Bluefy.';return}
+ try{$('st').textContent='Looking for RC Dash';const d=await navigator.bluetooth.requestDevice({filters:[{services:[SVC]}]});d.ongattserverdisconnected=()=>{ch=null;q=[];$('st').textContent='The car disconnected. Connect again when it is on.'};const s=await d.gatt.connect();ch=await(await s.getPrimaryService(SVC)).getCharacteristic(CHR);$('st').textContent='Connected to '+(d.name||'RC Dash')+'.';hello();Object.values(keep).forEach(send);if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{})}catch(e){ch=null;$('st').textContent='Could not connect: '+e.message}};
+async function streets(la,lo){if(loading)return;loading=true;asked=pos.slice();try{const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:query(la,lo,450)})});if(!r.ok)throw Error('the map service answered '+r.status);ways=prep((await r.json()).elements,org);put('R',roadLines(ways,pos));$('gs').textContent=ways.length+' streets loaded.'}catch(e){$('gs').textContent='Could not load streets: '+e.message;setTimeout(()=>asked=null,15000)}loading=false}
+$('gps').onchange=e=>{if(!e.target.checked){navigator.geolocation.clearWatch(watch);$('gs').textContent='GPS is off.';return}hello();watch=navigator.geolocation.watchPosition(p=>{const c=p.coords;if(!org)org=[c.latitude,c.longitude];const n=toM(org,c.latitude,c.longitude);let v=c.speed,h=c.heading;if(v==null&&last)v=Math.hypot(n[0]-last[0],n[1]-last[1])/Math.max(.5,(p.timestamp-last[2])/1000);if((h==null||isNaN(h))&&last&&Math.hypot(n[0]-last[0],n[1]-last[1])>3)h=(Math.atan2(n[0]-last[0],n[1]-last[1])/rad+360)%360;last=[...n,p.timestamp];pos=n;
+ put('G',`G:${n[0].toFixed(1)},${n[1].toFixed(1)},${((v||0)*3.6*$('sc').value).toFixed(1)},${h==null||isNaN(h)?-1:h.toFixed(0)}`);const w=nearest(ways,pos),s='S:'+(w?clean(w.n):'');if(s!=lastSt){lastSt=s;put('S',[s,'L:'+Math.round(w?w.max:0)])}if(!$('osm').checked)$('gs').textContent='GPS is on, accurate to '+Math.round(c.accuracy)+' m.';else if(!asked||Math.hypot(pos[0]-asked[0],pos[1]-asked[1])>200)streets(c.latitude,c.longitude)},e=>{$('gs').textContent='No GPS: '+e.message},{enableHighAccuracy:true,maximumAge:1000})};
+$('bm').onclick=()=>{put('M',`M:${clean($('mt').value||'My song')}|${clean($('ma').value)}|1|0|0`);send('V:3')};$('bs').onclick=()=>send(`N:${clean($('nf').value||'Message')}|${clean($('nb').value)}`);
+$('bn').onclick=()=>{ex.next();if(ch)send('V:'+ex.view())};$('bh').onclick=()=>{ex.home();if(ch)send('V:1')};$('nt').onchange=e=>ex.night(+e.target.value);
+$('sz').onchange=e=>{[W,H]=e.target.value.split(',').map(Number);$('cv').width=W;$('cv').height=H;ex.init(W,H);if(linked){ex.link(1);Object.values(keep).forEach(l=>local([].concat(l).join('\n')+'\n'))}};
+setInterval(()=>linked&&hello(),60000);
+WebAssembly.instantiate(Uint8Array.from(atob(WASM),c=>c.charCodeAt(0)),{wasi_snapshot_preview1:new Proxy({},{get:()=>()=>0})}).then(({instance})=>{ex=instance.exports;if(ex._initialize)ex._initialize();ex.init(W,H);const x=$('cv').getContext('2d'),t0=performance.now()-1000;const draw=()=>{const p=ex.frame(performance.now()-t0);x.putImageData(new ImageData(new Uint8ClampedArray(ex.memory.buffer,p,W*H*4),W,H),0,0);requestAnimationFrame(draw)};draw()});
+</script></body></html>

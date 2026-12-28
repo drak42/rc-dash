@@ -1,0 +1,38 @@
+// Copyright (c) 2026 Christopher Eslick. SPDX-License-Identifier: GPL-3.0-or-later
+// RC dash: an instrument panel for a small car, with a map, music and gauges. Portable, no Arduino code.
+#pragma once
+#include "gfx.h"
+enum View{V_BOOT,V_HOME,V_NAV,V_MUSIC,V_CAR,V_COUNT};
+struct Seg{int16_t x0,y0,x1,y1;uint8_t cls;};               // metres, y = north. cls 0 lane, 1 street, 2 main road
+struct Phone{ bool link=false,fix=false; int hh=-1,mm=0; uint32_t tsync=0; int batt=-1; float x=0,y=0,kph=0,hdg=0; uint32_t tfix=0;
+  char title[48]="",artist[40]="",street[40]=""; bool playing=false; float pos=0,dur=0; uint32_t tmusic=0; int limit=0;
+  bool nav=false; int ndir=0; char ndist[12]="",ninstr[48]="",neta[12]=""; uint32_t tnav=0; }; // real directions from the phone
+class Dash{
+public:
+  void begin(uint16_t*buf,int w,int h);
+  void frame(uint32_t ms){tick(ms);draw(buf_,0,c.H);} // move on and draw everything
+  void tick(uint32_t ms);                  // move on without drawing
+  void draw(uint16_t*buf,int y0,int y1);   // draw rows y0..y1 only, for boards short of memory
+  void next(); void home(); void go(int v);// buttons
+  int view()const{return v_;}
+  void feed(const char*data,int n);        // bytes from the phone, lines end with \n
+  void setLink(bool on);
+  void setThrottle(float t){thr_=t;hasThr_=true;tthr_=now_;} // -1..1 from the receiver, optional
+  bool night=false,autoNight=true;
+  Phone ph;
+private:
+  Canvas c; uint32_t now_=0,last_=0,tview_=0,tnote_=0; int v_=V_BOOT,prev_=V_NAV; float dt_=0;
+  char line_[256]; int ln_=0; char nt_[32]="",nb_[64]=""; bool note_=false;
+  static const int MAXS=420,MAXR=160,MAXT=16;
+  Seg demo_[220],real_[MAXS]; int nd_=0,nr_=0; bool useReal_=false,loading_=false;
+  P2 rt_[MAXR]; float rs_[MAXR]; int nrt_=0; struct Turn{float s;int dir;const char*name;}; Turn tn_[MAXT]; int nt2_=0; const char*first_="";
+  float s_=0,kph_=0,thr_=0; bool hasThr_=false; uint32_t tthr_=0,tarr_=0; float cx_=0,cy_=0,ch_=0; // car
+  float sn_=0,cs_=1,hz_=0,F_=0,hc_=0,mx_=0; int track_=0; float tpos_=0; float batt_=100;
+  uint16_t*buf_=nullptr; float k_=1; float U(float v)const{return v*k_;} float T(float v)const{float t=v*k_;return t<8?8:t;}
+  bool tiny()const{return c.W<200;} float top()const{return fmaxf(10,floorf(U(20)));} float pan()const{return floorf(U(tiny()?50:46));}
+  void line(char*s); void makeCity(); bool freeDrive()const{return ph.link&&ph.fix;}
+  void sim(); void clock(char*o)const; P2 cam(float x,float y)const; bool proj(float r,float d,P2&o)const;
+  void road(float ax,float ay,float bx,float by,float w,Col k); void ground(const P2*p,int n,Col k); P2 at(float s,float*h=nullptr)const;
+  void nav(); void map(int x,int w); void homeV(); void music(); void car(); void boot(); void bar(); void toast();
+  void icon(int k,float x,float y,float s); void arrow(float x,float y,float s,int dir,Col k); void sign(float x,float y,float s,int dir,Col k);
+};

@@ -1,0 +1,19 @@
+# Phone messages
+Bluetooth LE name `RC Dash`, service `7c5d0001-5b1e-4f0a-9d3e-52c0da5b0a10`, writable characteristic `7c5d0002-...`.
+Text lines ending in `\n`, at most 255 characters, split over writes in any way. Lines it can't read are ignored.
+
+| Line | Meaning |
+|---|---|
+| `T:h,m` | time |
+| `G:x,y,kmh,heading` | metres east and north of the first fix; heading in degrees, -1 = unknown |
+| `B:percent` | phone battery |
+| `L:kmh` | speed limit, 0 = none |
+| `S:name` | current street |
+| `M:title\|artist\|playing\|pos\|length` | music, seconds |
+| `N:title\|text` | message banner |
+| `D:turn\|distance\|text\|arrival` | real directions, `D:` alone ends them. Turn: 0 straight, 1 right, 2 slight right, 3 sharp right, 4 U-turn, 5 roundabout straight, 6 roundabout right, 7 roundabout back, 8 off the route, 9 finish, 10 unknown; minus = left |
+| `V:n` | screen: 1 home, 2 maps, 3 music, 4 rig |
+| `R:c` ... `R:class,x,y,x,y,...` ... `R:e` | streets: clear, lines (0 path, 1 street, 2 main), done; up to 420 pieces |
+
+## Gadgetbridge (Android)
+The dash also offers the Nordic UART service (`6e400001-b5a3-f393-e0a9-e50e24dcca9e`) and reads the text Gadgetbridge sends to Bangle.js: `setTime(..)` and `GB({..})` with `t` = `notify`, `call`, `musicinfo`, `musicstate`, `nav`, `gps` and `is_gps_active`. `src/android.h` turns these into the lines above. While the phone page sends positions, Gadgetbridge's positions are ignored.

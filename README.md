@@ -1,0 +1,115 @@
+# RC dash display
+
+© 2026 Christopher Eslick. Free software under the [GPL-3.0-or-later](LICENSE).
+
+> **Work in progress. All contributions are welcome:** ideas, test results, fixes, and new boards or screens. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+A tiny working car screen for an RC dashboard. It has a map with turn directions, music, gauges and a home page, in its own trail-truck style.
+One program runs on several ESP32 boards and common small screens, and the layout fits itself to the screen.
+The driver's phone can supply the real time, music, notifications, directions (Android), speed, position and streets. With no phone it drives a made-up city by itself.
+
+![Screens](docs/screens_240x135.png)
+
+Try it now: open `web/index.html` in a browser. It runs the same code as the car.
+
+Versions and changes: [CHANGELOG.md](CHANGELOG.md). The start screen shows which version is loaded.
+
+## Pick a board and a screen
+Any board works with any screen. Set one of each in `platformio.ini`.
+
+| Board | Name | Notes |
+|---|---|---|
+| Seeed XIAO ESP32S3 | `BOARD_XIAO_S3` | Recommended: tiny and fast |
+| Seeed XIAO ESP32C3 | `BOARD_XIAO_C3` | Cheaper, slower drawing |
+| ESP32 dev board (WROOM-32) | `BOARD_ESP32_DEV` | The common 30 or 38 pin board |
+| ESP32-S3 dev board | `BOARD_S3_DEV` | DevKitC-1 and copies with 8 MB flash or more |
+| LILYGO T-Display | `BOARD_T_DISPLAY` | 1.14" screen built in, use `SCREEN_114` |
+| Waveshare ESP32-S3-LCD-1.47 | `BOARD_WS_147` | 1.47" screen built in, use `SCREEN_147` |
+
+| Screen | Name | Pixels | Chip |
+|---|---|---|---|
+| 0.96" | `SCREEN_096` | 160x80 | ST7735S |
+| 1.14" | `SCREEN_114` | 240x135 | ST7789 |
+| 1.3" or 1.54" square | `SCREEN_13` | 240x240 | ST7789 |
+| 1.3" square, 7 pins, no CS | `SCREEN_13_NOCS` | 240x240 | ST7789 |
+| 1.47" | `SCREEN_147` | 320x172 | ST7789 |
+| 1.8" | `SCREEN_18` | 160x128 | ST7735S |
+| 1.9" | `SCREEN_19` | 320x170 | ST7789 |
+| 2.0" | `SCREEN_20` | 320x240 | ST7789 |
+| 2.2", 2.4" or 2.8" | `SCREEN_28` | 320x240 | ILI9341 |
+
+Not supported: ESP32-S2 (no Bluetooth), ESP32-C6 (needs a newer toolkit), round, e-paper and parallel screens.
+
+Your own mix goes in `platformio.ini`:
+```
+[env:mine]
+board = esp32dev
+build_src_flags = -DBOARD_ESP32_DEV -DSCREEN_114
+```
+Different wiring: add for example `-DPIN_CS=15`. Cheap screens vary: if the colours look negative add `-DSCREEN_INVERT=0` (or 1); if red and blue are swapped add `-DSCREEN_SWAP=1` (or 0); if the picture is shifted, change the offsets in `src/board.h`.
+
+## Wiring
+| Screen pin | XIAO S3 or C3 | ESP32 dev | ESP32-S3 dev |
+|---|---|---|---|
+| SCL / CL / SCK | D8 | 18 | 12 |
+| SDA / DA / MOSI | D10 | 23 | 11 |
+| CS | D1 | 5 | 10 |
+| DC | D2 | 21 | 9 |
+| RES / RST | D3 | 22 | 8 |
+| BLK / BL | D4 | 4 | 7 |
+| VCC, GND | 3V3, GND | 3V3, GND | 3V3, GND |
+| Extra button to GND (optional) | D5 | 27 | 6 |
+| Throttle signal (optional) | D7 | 26 | 5 |
+
+- **The 5V pin takes 5 V only.** Many RC BECs give 6 to 8.4 V, which would destroy the board. Use a 5 V regulator, and don't feed 5V while USB is plugged in.
+- Throttle: a Y-lead from the receiver. Above 3.3 V it needs a divider (10k in series, 20k to ground). Share the ground.
+- BL goes straight to a pin only on modules with their own backlight transistor (most have one, the Newxie does).
+
+## Load it
+You need Python 3. Set it up once:
+```
+python -m venv .venv
+.venv\Scripts\pip install platformio ziglang pillow
+```
+Then connect the board and run:
+```
+.venv\Scripts\pio run -e pod -t upload
+.venv\Scripts\pio device monitor
+```
+`pod` is the XIAO ESP32S3 with the Adafruit Newxie 1.14" screen. A printed case for that pair is a separate design and is not covered by this licence.
+
+## Controls
+Short press: next screen. Hold: home. Hold 4 seconds: turn the picture upside down (remembered).
+
+## Phone
+**iPhone, no app:** Settings > Bluetooth > RC Dash, then allow notifications. The dash then shows the iPhone's time, the song playing, and new messages and calls.
+
+**Android, with the free app Gadgetbridge:** the dash shows the time, the song playing, messages and calls, and real turn-by-turn directions from Google Maps, OsmAnd or CoMaps.
+1. Install [Gadgetbridge](https://gadgetbridge.org) from F-Droid and give it the permissions it asks for, notification access included.
+2. In its settings, under Discovery and Pairing options, turn on "Discover unsupported devices".
+3. Add a device, long-press **RC Dash** in the list, pick "Add test device" and choose **Bangle.js** as the type. The dash uses the same message format.
+4. For directions, turn on your navigation app in Gadgetbridge's settings. For Google Maps, also allow Maps notifications in Gadgetbridge, and switch off "Live Updates" for Maps in the Android settings if the turns don't arrive.
+5. For real speed, turn on "Use phone GPS data" in the device's settings and "Keep location updated" in Gadgetbridge's own settings. The dash asks for positions when it connects.
+
+Without street data the map page becomes one large turn sign. To avoid step 3's long press, build with `'-DBT_NAME="Espruino RC Dash"'`: Gadgetbridge then recognises the name.
+
+**GPS and real streets, iPhone or Android:** these need the phone page, `web/index.html`, on an https address. Android: Chrome. iPhone: a Web Bluetooth browser such as Bluefy, not Safari. The page also sends typed songs and messages.
+
+The GPS follows the phone, not the car. "Show the real streets" sends the phone's location to the OpenStreetMap Overpass service. Anyone nearby can connect to the dash; it can only change what the screen shows.
+
+## Simulated, not measured
+Battery, motor temperature, checkpoint and hazard reports, traffic, and the route when no phone is sending directions.
+
+## Tested so far
+Every screen shape and the iPhone and Android message handling are tested on a PC with made-up messages, and all ten setups in `platformio.ini` compile. **Nothing has run on real hardware yet**: screen offsets and colours, frame rate and the Bluetooth link still need a real board.
+
+## For developers
+`src/dash.cpp` screens, `src/gfx.h` drawing, `src/ios.h` iPhone messages, `src/android.h` Gadgetbridge messages, `src/board.h` boards and screens, `docs/PROTOCOL.md` phone messages.
+`sh tools/test.sh` tests on the PC, `sh tools/build_web.sh` rebuilds the page, `node sim/web_test.mjs` tests it.
+
+## Licences
+This software: GPL-3.0-or-later. Anyone may use, change and share it, also commercially, as long as versions they pass on keep the same licence and come with their source code.
+
+Not covered: the Inter font (SIL Open Font License, `tools/fonts/Inter-OFL.txt`, also baked into `src/font_data.h`); LovyanGFX, NimBLE-Arduino and the ESP32 Arduino core, downloaded when you build; map data, © OpenStreetMap contributors (ODbL).
+
+This project is not connected with or approved by Apple, Google, Gadgetbridge, Espruino, Adafruit, Seeed or any other company named here.
