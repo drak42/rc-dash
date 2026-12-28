@@ -6,6 +6,7 @@
 #include "dash.h"
 #include "android.h"
 #include "version.h"
+#include "extras.h"
 #ifndef BT_NAME
 #define BT_NAME "RC Dash"
 #endif
@@ -52,7 +53,8 @@ void setup(){
   // whole screen in memory if it fits beside Bluetooth, otherwise in 2, 3 or more strips
   for(int n=1;n<=12&&!buf;n++){rows=(SCR_H+n-1)/n;size_t need=SCR_W*rows*2;if(heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)>need+110000||n==12)buf=(uint16_t*)heap_caps_malloc(need,MALLOC_CAP_INTERNAL|MALLOC_CAP_DMA);} if(!buf){Serial.println("no memory for the screen");while(true)delay(1000);}
   prefs.begin("dash");flip=prefs.getBool("flip",false);lcd.init();lcd.setRotation(flip?3:1);lcd.setBrightness(0);lcd.fillScreen(0); dash.begin(buf,SCR_W,SCR_H);Serial.printf("RC dash v" DASH_VERSION ", screen %dx%d, %d rows at a time\n",SCR_W,SCR_H,rows);
-  pinMode(P_BTN,INPUT_PULLUP);if(P_BTN2>=0)pinMode(P_BTN2,INPUT_PULLUP); pinMode(P_THR,INPUT_PULLDOWN);attachInterrupt(digitalPinToInterrupt(P_THR),thrIsr,CHANGE);
+  pinMode(P_BTN,INPUT_PULLUP);if(P_BTN2>=0)pinMode(P_BTN2,INPUT_PULLUP); if(P_THR>=0){pinMode(P_THR,INPUT_PULLDOWN);attachInterrupt(digitalPinToInterrupt(P_THR),thrIsr,CHANGE);}
+  ex::begin(dash);
   rx=xStreamBufferCreate(8192,1); NimBLEDevice::init(BT_NAME);NimBLEDevice::setMTU(247);NimBLEDevice::setSecurityAuth(true,false,true);NimBLEDevice::setSecurityIOCap(BLE_HS_IO_NO_INPUT_OUTPUT);
   ios.out=toDash;droid.out=[](const char*s,int n){dash.feed(s,n);};rxa=xStreamBufferCreate(4096,1);rxi=xStreamBufferCreate(2048,1);lock=xSemaphoreCreateMutex();noticeQ=xQueueCreate(8,sizeof(Notice));xTaskCreatePinnedToCore(iosLoop,"ios",6144,nullptr,1,&iosTask,0); auto*s=NimBLEDevice::createServer();s->setCallbacks(&srvCb);
   auto*v=s->createService(SVC);v->createCharacteristic(CHR,NIMBLE_PROPERTY::WRITE|NIMBLE_PROPERTY::WRITE_NR)->setCallbacks(&chrCb);
@@ -68,8 +70,9 @@ void loop(){
   if(mid&&now-tmid>1500){dash.feed("\n",1);mid=false;}if(!mid)tmid=now; if(!mid)while((n=xStreamBufferReceive(rxi,q,sizeof q,0))>0)dash.feed(q,n);
   if(!mid){droid.pageGps=tpage&&now-tpage<10000;guard=0;while(guard++<16&&(n=xStreamBufferReceive(rxa,q,sizeof q,0))>0)droid.feed((const uint8_t*)q,n);}
   if(droid.wantsGps()){const char*m=Android::gpsOn();for(int k=strlen(m);k>0;){int l=k>20?20:k;uart->notify((const uint8_t*)m,l);m+=l;k-=l;delay(8);}} // yes please, send positions
-  // button: short press = next screen, hold = home, 4 seconds = turn the picture upside down (remembered)
-  bool b=!digitalRead(P_BTN)||(P_BTN2>=0&&!digitalRead(P_BTN2)); if(b&&!down){down=true;held=false;t0=now;} static bool turned=false;if(b&&!held&&now-t0>600){held=true;turned=false;dash.home();} if(b&&held&&!turned&&now-t0>4000){turned=true;flip=!flip;prefs.putBool("flip",flip);lcd.setRotation(flip?3:1);} if(!b&&down){down=false;if(!held&&now-t0>25)dash.next();}
-  if(seen&&now-seen<300){float t=((int)width-1500)/450.f;dash.setThrottle(fabsf(t)<.06f?0:constrain(t,-1.f,1.f));}
+  // button: short press = next screen, hold = home (on the trail page: the car stands level now, clear the peaks), 4 seconds = turn the picture upside down (remembered)
+  bool b=!digitalRead(P_BTN)||(P_BTN2>=0&&!digitalRead(P_BTN2)); if(b&&!down){down=true;held=false;t0=now;} static bool turned=false;if(b&&!held&&now-t0>600){held=true;turned=false;if(ex::found&&dash.view()==V_TRAIL){ex::wantLevel=true;turned=true;dash.levelled();}else dash.home();} if(b&&held&&!turned&&now-t0>4000){turned=true;flip=!flip;prefs.putBool("flip",flip);lcd.setRotation(flip?3:1);} if(!b&&down){down=false;if(!held&&now-t0>25)dash.next();}
+  if(seen&&now-seen<300){float t=((int)width-1500)/450.f;dash.fitted=true;dash.setThrottle(fabsf(t)<.06f?0:constrain(t,-1.f,1.f));}
+  ex::poll(dash,now);
   dash.tick(now); for(int y=0;y<SCR_H;y+=rows){int e=min(y+rows,(int)SCR_H);dash.draw(buf,y,e);lcd.pushImage(0,y,SCR_W,e-y,(lgfx::rgb565_t*)buf);} if(now<900)lcd.setBrightness(now/5);else lcd.setBrightness(dash.night?90:200);
   if(++fps&&now-tf>=5000){Serial.printf("%.1f fps, free %u\n",fps*1000.f/(now-tf),(unsigned)ESP.getFreeHeap());fps=0;tf=now;} delay(1); }

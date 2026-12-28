@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.." && mkdir -p sim/out && PY=${PY:-.venv/Scripts/python}
 $PY -m ziglang c++ -O2 -std=c++17 -Wall -Wextra -fsanitize=undefined -fno-sanitize-recover=undefined sim/shots.cpp src/dash.cpp -o sim/out/shots2.exe || exit 1
 $PY -m ziglang c++ -O2 -std=c++17 -Wall -Wextra -fsanitize=undefined,bounds -fno-sanitize-recover=undefined sim/ios_test.cpp src/dash.cpp -o sim/out/ios.exe && sim/out/ios.exe || exit 1
 $PY -m ziglang c++ -O2 -std=c++17 -Wall -Wextra -fsanitize=undefined,bounds -fno-sanitize-recover=undefined sim/android_test.cpp src/dash.cpp -o sim/out/android.exe && sim/out/android.exe || exit 1
+$PY -m ziglang c++ -O2 -std=c++17 -Wall -Wextra -fsanitize=undefined,bounds -fno-sanitize-recover=undefined sim/extras_test.cpp src/dash.cpp -o sim/out/extras.exe && sim/out/extras.exe || exit 1
 r=0; for i in 0 1 2 3 4 5 6; do sim/out/shots2.exe sim/out $i > sim/out/log$i.txt 2>&1 & eval p$i=$!; done
 for i in 0 1 2 3 4 5 6; do eval wait \$p$i || r=1; cat sim/out/log$i.txt; done
 $PY -I - <<'P'

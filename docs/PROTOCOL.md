@@ -1,6 +1,6 @@
 # Phone messages
 Bluetooth LE name `RC Dash`, service `7c5d0001-5b1e-4f0a-9d3e-52c0da5b0a10`, writable characteristic `7c5d0002-...`.
-Text lines ending in `\n`, at most 255 characters, split over writes in any way. Lines it can't read are ignored.
+Text lines ending in `\n`, at most 255 characters, split over writes in any way. Lines it can't read are ignored. While the car's own GPS has a position, `G:` lines are ignored.
 
 | Line | Meaning |
 |---|---|
@@ -12,7 +12,11 @@ Text lines ending in `\n`, at most 255 characters, split over writes in any way.
 | `M:title\|artist\|playing\|pos\|length` | music, seconds |
 | `N:title\|text` | message banner |
 | `D:turn\|distance\|text\|arrival` | real directions, `D:` alone ends them. Turn: 0 straight, 1 right, 2 slight right, 3 sharp right, 4 U-turn, 5 roundabout straight, 6 roundabout right, 7 roundabout back, 8 off the route, 9 finish, 10 unknown; minus = left |
-| `V:n` | screen: 1 home, 2 maps, 3 music, 4 rig |
+| `V:n` | screen: 1 home, 2 maps, 3 music, 4 rig, 5 trail |
+| `O:lat,lon` | where 0,0 of the `G:` and `R:` lines is, so the car's own GPS fits the same streets |
+| `A:percent` | sound volume, remembered |
+| `E:0` or `E:1` | engine sound off or on, remembered |
+| `H:n` | play a tone: 1 horn, 2 message, 3 turn, 4 warning, 5 start, 6 click |
 | `R:c` ... `R:class,x,y,x,y,...` ... `R:e` | streets: clear, lines (0 path, 1 street, 2 main), done; up to 420 pieces |
 
 ## Gadgetbridge (Android)

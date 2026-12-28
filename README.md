@@ -4,13 +4,15 @@
 
 > **Work in progress. All contributions are welcome:** ideas, test results, fixes, and new boards or screens. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-A tiny working car screen for an RC dashboard. It has a map with turn directions, music, gauges and a home page, in its own trail-truck style.
+A tiny working car screen for an RC dashboard. It has a map with turn directions, music, gauges, a trail page with roll, pitch and g-force, and a home page, in its own trail-truck style.
 One program runs on several ESP32 boards and common small screens, and the layout fits itself to the screen.
 The driver's phone can supply the real time, music, notifications, directions (Android), speed, position and streets. With no phone it drives a made-up city by itself.
 
 ![Screens](docs/screens_240x135.png)
 
-Try it now: open `web/index.html` in a browser. It runs the same code as the car.
+**Building one? Follow the [build guide](docs/BUILD.md).**
+
+Try it now: open `web/index.html` in a browser. It runs the same code as the car, engine sound included.
 
 Versions and changes: [CHANGELOG.md](CHANGELOG.md). The start screen shows which version is loaded.
 
@@ -65,6 +67,19 @@ Different wiring: add for example `-DPIN_CS=15`. Cheap screens vary: if the colo
 - Throttle: a Y-lead from the receiver. Above 3.3 V it needs a divider (10k in series, 20k to ground). Share the ground.
 - BL goes straight to a pin only on modules with their own backlight transistor (most have one, the Newxie does).
 
+## Extras
+All optional, and all off until you give them a pin. Pick what you want and which pins it uses in `platformio.ini`:
+
+| Extra | Pins | What it adds |
+|---|---|---|
+| Motion sensor | `PIN_IMU_SDA`, `PIN_IMU_SCL` | Roll, pitch, g-force, jumps, rollover warning |
+| GPS module | `PIN_GPS` | Speed, direction, position |
+| Drive battery | `PIN_BAT` | Real voltage, low warning. **Only through two resistors** |
+| Speaker with amplifier | `PIN_SPK` | Engine sound, horn, tones |
+| Wheel sensor | `PIN_WHEEL` | True speed at crawling pace, also indoors |
+
+Example: `build_src_flags = -DBOARD_XIAO_S3 -DSCREEN_114 -DPIN_RST=-1 -DPIN_IMU_SDA=8 -DPIN_IMU_SCL=43 -DPIN_BAT=1`. Every other pin can be changed the same way (`PIN_THR`, `PIN_BTN`, `PIN_BTN2` and the screen pins), and `-1` switches it off. The build stops with a message if two parts share a pin. Good pins for each board and the wiring are in the [build guide](docs/BUILD.md).
+
 ## Load it
 You need Python 3. Set it up once:
 ```
@@ -80,6 +95,7 @@ Then connect the board and run:
 
 ## Controls
 Short press: next screen. Hold: home. Hold 4 seconds: turn the picture upside down (remembered).
+On the trail page with a motion sensor, hold does something else: it saves the way the car stands now as level and clears the highest values.
 
 ## Phone
 **iPhone, no app:** Settings > Bluetooth > RC Dash, then allow notifications. The dash then shows the iPhone's time, the song playing, and new messages and calls.
@@ -95,16 +111,16 @@ Without street data the map page becomes one large turn sign. To avoid step 3's 
 
 **GPS and real streets, iPhone or Android:** these need the phone page, `web/index.html`, on an https address. Android: Chrome. iPhone: a Web Bluetooth browser such as Bluefy, not Safari. The page also sends typed songs and messages.
 
-The GPS follows the phone, not the car. "Show the real streets" sends the phone's location to the OpenStreetMap Overpass service. Anyone nearby can connect to the dash; it can only change what the screen shows.
+The phone page's GPS follows the phone, not the car, unless the car has its own GPS module. "Show the real streets" sends the phone's location to the OpenStreetMap Overpass service. Anyone nearby can connect to the dash; it can only change what the screen shows and play or mute sounds.
 
 ## Simulated, not measured
-Battery, motor temperature, checkpoint and hazard reports, traffic, and the route when no phone is sending directions.
+Checkpoint and hazard reports, traffic, and the route when no phone is sending directions. With no sensor or throttle signal at all, the battery, motor and trail readings are made up too and marked DEMO. Once one is fitted, whatever has no sensor shows `--`; motor temperature always does.
 
 ## Tested so far
-Every screen shape and the iPhone and Android message handling are tested on a PC with made-up messages, and all ten setups in `platformio.ini` compile. **Nothing has run on real hardware yet**: screen offsets and colours, frame rate and the Bluetooth link still need a real board.
+Every screen shape, the sound, and the handling of phone messages, motion and GPS readings are tested on a PC with made-up data, and all twelve setups in `platformio.ini` compile. **Nothing has run on real hardware yet**: screen offsets and colours, frame rate, the Bluetooth link, the sensors and the speaker still need a real board.
 
 ## For developers
-`src/dash.cpp` screens, `src/gfx.h` drawing, `src/ios.h` iPhone messages, `src/android.h` Gadgetbridge messages, `src/board.h` boards and screens, `docs/PROTOCOL.md` phone messages.
+`src/dash.cpp` screens, `src/gfx.h` drawing, `src/ios.h` iPhone messages, `src/android.h` Gadgetbridge messages, `src/board.h` boards, screens and pins, `src/extras.h` sensors and speaker, `src/motion.h` tilt and g-force, `src/gps.h` GPS text, `src/sound.h` engine and tones, `docs/PROTOCOL.md` phone messages.
 `sh tools/test.sh` tests on the PC, `sh tools/build_web.sh` rebuilds the page, `node sim/web_test.mjs` tests it.
 
 ## Licences

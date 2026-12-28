@@ -39,7 +39,50 @@ struct Pins{int sck,sda,cs,dc,rst,bl,btn,btn2,thr;}; static constexpr Pins PB={P
 #ifndef PIN_BL
   #define PIN_BL PB.bl
 #endif
-static constexpr int P_BTN=PB.btn,P_BTN2=PB.btn2,P_THR=PB.thr;
+#ifndef PIN_BTN
+  #define PIN_BTN PB.btn
+#endif
+#ifndef PIN_BTN2
+  #define PIN_BTN2 PB.btn2
+#endif
+#ifndef PIN_THR
+  #define PIN_THR PB.thr
+#endif
+static constexpr int P_BTN=PIN_BTN,P_BTN2=PIN_BTN2,P_THR=PIN_THR;
+// ---------------------------------------------------------------- extras: all off until you give them a pin, see "Extras" in the README for good pins on each board
+#ifndef PIN_IMU_SDA               // motion sensor, both pins
+  #define PIN_IMU_SDA -1
+#endif
+#ifndef PIN_IMU_SCL
+  #define PIN_IMU_SCL -1
+#endif
+#ifndef PIN_GPS                   // to the TX pin of the GPS module
+  #define PIN_GPS -1
+#endif
+#ifndef PIN_SPK                   // to the input of a small amplifier, never straight to a speaker
+  #define PIN_SPK -1
+#endif
+#ifndef PIN_SPK_BCLK              // only for I2S amplifiers such as the MAX98357A, together with LRC
+  #define PIN_SPK_BCLK -1
+#endif
+#ifndef PIN_SPK_LRC
+  #define PIN_SPK_LRC -1
+#endif
+#ifndef PIN_BAT                   // drive battery, only through the two resistors from the build guide
+  #define PIN_BAT -1
+#endif
+#ifndef PIN_WHEEL                 // wheel or driveshaft sensor that pulls the pin to ground once per magnet
+  #define PIN_WHEEL -1
+#endif
+static_assert((PIN_IMU_SDA<0)==(PIN_IMU_SCL<0),"The motion sensor needs both PIN_IMU_SDA and PIN_IMU_SCL");
+static_assert((PIN_SPK_BCLK<0)==(PIN_SPK_LRC<0)&&(PIN_SPK_BCLK<0||PIN_SPK>=0),"An I2S amplifier needs PIN_SPK, PIN_SPK_BCLK and PIN_SPK_LRC");
+#if defined(CONFIG_IDF_TARGET_ESP32)
+static_assert(PIN_BAT<0||(PIN_BAT>=32&&PIN_BAT<=39),"On this board PIN_BAT must be 32 to 39");
+#elif defined(CONFIG_IDF_TARGET_ESP32S3)
+static_assert(PIN_BAT<0||(PIN_BAT>=1&&PIN_BAT<=10),"On this board PIN_BAT must be 1 to 10");
+#elif defined(CONFIG_IDF_TARGET_ESP32C3)
+static_assert(PIN_BAT<0||PIN_BAT<=4,"On this board PIN_BAT must be 0 to 4");
+#endif
 // ---------------------------------------------------------------- screens: glass width and height upright, offsets, chip memory, invert, red/blue swap, MHz, SPI mode
 #if defined(SCREEN_096)           // 0.96" 160x80   ST7735S
   #define PANEL lgfx::Panel_ST7735S
@@ -85,3 +128,6 @@ class Screen:public lgfx::LGFX_Device{ PANEL panel;lgfx::Bus_SPI bus;lgfx::Light
   {auto c=bus.config();c.spi_host=SPI2_HOST;c.spi_mode=SC.mode;c.freq_write=SC.mhz*1000000;c.spi_3wire=true;c.use_lock=true;c.dma_channel=SPI_DMA_CH_AUTO;c.pin_sclk=PIN_SCK;c.pin_mosi=PIN_SDA;c.pin_miso=-1;c.pin_dc=PIN_DC;bus.config(c);panel.setBus(&bus);}
   {auto c=panel.config();c.pin_cs=PIN_CS;c.pin_rst=PIN_RST;c.pin_busy=-1;c.memory_width=SC.mw;c.memory_height=SC.mh;c.panel_width=SC.w;c.panel_height=SC.h;c.offset_x=SC.ox;c.offset_y=SC.oy;c.readable=false;c.invert=SCREEN_INVERT;c.rgb_order=SCREEN_SWAP;c.dlen_16bit=false;c.bus_shared=false;panel.config(c);}
   if(PIN_BL>=0){auto c=light.config();c.pin_bl=PIN_BL;c.invert=false;c.freq=12000;c.pwm_channel=2;light.config(c);panel.setLight(&light);} setPanel(&panel);} };
+static constexpr int ALLPINS[]={PIN_SCK,PIN_SDA,PIN_CS,PIN_DC,PIN_RST,PIN_BL,P_BTN,P_BTN2,P_THR,PIN_IMU_SDA,PIN_IMU_SCL,PIN_GPS,PIN_SPK,PIN_SPK_BCLK,PIN_SPK_LRC,PIN_BAT,PIN_WHEEL};
+static constexpr bool pinsFree(int i=1,int j=0){return i>=17?true:j>=i?pinsFree(i+1,0):(ALLPINS[i]<0||ALLPINS[i]!=ALLPINS[j])&&pinsFree(i,j+1);}
+static_assert(pinsFree(),"Two things share one pin. Give one another pin, or switch something off with -1, for example -DPIN_BTN2=-1");

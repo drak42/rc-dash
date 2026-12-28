@@ -2,7 +2,8 @@
 // RC dash: an instrument panel for a small car, with a map, music and gauges. Portable, no Arduino code.
 #pragma once
 #include "gfx.h"
-enum View{V_BOOT,V_HOME,V_NAV,V_MUSIC,V_CAR,V_COUNT};
+#include "sound.h"
+enum View{V_BOOT,V_HOME,V_NAV,V_MUSIC,V_CAR,V_TRAIL,V_COUNT};
 struct Seg{int16_t x0,y0,x1,y1;uint8_t cls;};               // metres, y = north. cls 0 lane, 1 street, 2 main road
 struct Phone{ bool link=false,fix=false; int hh=-1,mm=0; uint32_t tsync=0; int batt=-1; float x=0,y=0,kph=0,hdg=0; uint32_t tfix=0;
   char title[48]="",artist[40]="",street[40]=""; bool playing=false; float pos=0,dur=0; uint32_t tmusic=0; int limit=0;
@@ -18,6 +19,13 @@ public:
   void feed(const char*data,int n);        // bytes from the phone, lines end with \n
   void setLink(bool on);
   void setThrottle(float t){thr_=t;hasThr_=true;tthr_=now_;} // -1..1 from the receiver, optional
+  // extras on the car, all optional. A value that stops coming is dropped again.
+  void setMotion(float pitch,float roll,float gx,float gy,float peak=0,float air=0); // degrees and g, see motion.h
+  void setGps(double lat,double lon,float kph,float hdg);  // hdg -1 = unknown
+  void setWheel(float kph); void setBattery(float volts); void levelled();
+  bool fitted=false;       // real sensors: never invent a reading, show -- instead
+  bool demoSound=false;    // engine and turn tones for the made-up drive, for the simulator
+  int cells=0,volume=70; bool engine=true; Sound snd;
   bool night=false,autoNight=true;
   Phone ph;
 private:
@@ -27,10 +35,14 @@ private:
   Seg demo_[220],real_[MAXS]; int nd_=0,nr_=0; bool useReal_=false,loading_=false;
   P2 rt_[MAXR]; float rs_[MAXR]; int nrt_=0; struct Turn{float s;int dir;const char*name;}; Turn tn_[MAXT]; int nt2_=0; const char*first_="";
   float s_=0,kph_=0,thr_=0; bool hasThr_=false; uint32_t tthr_=0,tarr_=0; float cx_=0,cy_=0,ch_=0; // car
+  float pit_=0,rol_=0,gx_=0,gy_=0,maxP_=0,maxR_=0,maxG_=0,top_=0,odo_=0,wh_=0,volts_=0,rpm_=750,pk_=0,ph_=0,over_=0,lowT_=0; int cell_=0,beep_=-1; double ola_=0,olo_=0;
+  bool hasMot_=false,hasWh_=false,hasBat_=false,hasGps_=false,org_=false,rolled_=false,low_=false,spd_=false; uint32_t tmot_=0,twh_=0,tbat_=0,tgps_=0;
+  void say(const char*t,const char*b,int tone); void sensors(); bool speedKnown()const{return !fitted||hasWh_||hasThr_||freeDrive();} void volt(char*o,int n)const; void kmh(char*o,int n)const;
+  void trail(); void num(float x,float y,int v,float s,Col k); void truck(float x,float y,float z,float a,bool side);
   float sn_=0,cs_=1,hz_=0,F_=0,hc_=0,mx_=0; int track_=0; float tpos_=0; float batt_=100;
   uint16_t*buf_=nullptr; float k_=1; float U(float v)const{return v*k_;} float T(float v)const{float t=v*k_;return t<8?8:t;}
   bool tiny()const{return c.W<200;} float top()const{return fmaxf(10,floorf(U(20)));} float pan()const{return floorf(U(tiny()?50:46));}
-  void line(char*s); void makeCity(); bool freeDrive()const{return ph.link&&ph.fix;}
+  void line(char*s); void makeCity(); bool freeDrive()const{return ph.fix&&(ph.link||hasGps_);}
   void sim(); void clock(char*o)const; P2 cam(float x,float y)const; bool proj(float r,float d,P2&o)const;
   void road(float ax,float ay,float bx,float by,float w,Col k); void ground(const P2*p,int n,Col k); P2 at(float s,float*h=nullptr)const;
   void nav(); void map(int x,int w); void homeV(); void music(); void car(); void boot(); void bar(); void toast();
