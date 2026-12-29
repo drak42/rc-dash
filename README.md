@@ -8,6 +8,8 @@ A tiny working car screen for an RC dashboard. It has a map with turn directions
 One program runs on several ESP32 boards and common small screens, and the layout fits itself to the screen.
 The driver's phone can supply the real time, music, notifications, directions (Android), speed, position and streets. With no phone it drives a made-up city by itself.
 
+![The printed pod](docs/renders/pod_front.png)
+
 ![Every page on the 1.14" screen, 240x135](docs/screens_240x135.png)
 
 | Square screen, 240x240 | Smallest screen, 160x80 |
@@ -99,7 +101,28 @@ Then connect the board and run:
 .venv\Scripts\pio run -e pod -t upload
 .venv\Scripts\pio device monitor
 ```
-`pod` is the XIAO ESP32S3 with the Adafruit Newxie 1.14" screen. A printed case for that pair is a separate design and is not covered by this licence.
+`pod` is the XIAO ESP32S3 with the Adafruit Newxie 1.14" screen. A printed case for that pair is a separate design, shown below.
+
+## Printed case and boxes
+The printed parts for the dash, shown as computer renders. Nothing has been printed yet. The printable files are not in this repository, and the pictures and designs are not covered by the software licence (see Licences).
+
+![Pod, sensor box and sound box](docs/renders/full_set.png)
+
+| Trail page | Music page |
+|---|---|
+| ![Pod with the trail page](docs/renders/pod_trail.png) | ![Pod with the music page](docs/renders/pod_music.png) |
+
+| Pod from behind | Pod, back of the lid |
+|---|---|
+| ![Pod on its stand from behind](docs/renders/pod_back.png) | ![Engraved lid](docs/renders/pod_copyright.png) |
+| **Pod taken apart** | **Pod open** |
+| ![Pod taken apart](docs/renders/pod_exploded.png) | ![Inside the pod](docs/renders/pod_inside.png) |
+| **Sensor box: GPS and motion sensor** | **Sound box: speaker and amplifier** |
+| ![Sensor box taken apart](docs/renders/sensor_box_exploded.png) | ![Sound box taken apart](docs/renders/sound_box_exploded.png) |
+| **Both boxes** | **Both boxes open** |
+| ![Both boxes closed](docs/renders/extras_front.png) | ![Both boxes open](docs/renders/extras_inside.png) |
+| **Pod parts** | **Box parts** |
+| ![Printed parts of the pod](docs/renders/pod_print_layout.png) | ![Printed parts of the boxes](docs/renders/boxes_print_layout.png) |
 
 ## Controls
 Short press: next screen. Hold: home. Hold 4 seconds: turn the picture upside down (remembered).
@@ -134,6 +157,8 @@ Every screen shape, the sound, and the handling of phone messages, motion and GP
 ## Licences
 This software: GPL-3.0-or-later. Anyone may use, change and share it, also commercially, as long as versions they pass on keep the same licence and come with their source code.
 
-Not covered: the Inter font (SIL Open Font License, `tools/fonts/Inter-OFL.txt`, also baked into `src/font_data.h`); LovyanGFX, NimBLE-Arduino and the ESP32 Arduino core, downloaded when you build; map data, © OpenStreetMap contributors (ODbL).
+The pictures in `docs/renders/` and the printed designs they show: © 2026 Christopher Eslick. All rights reserved. They are not covered by the GPL.
+
+Also not covered: the Inter font (SIL Open Font License, `tools/fonts/Inter-OFL.txt`, also baked into `src/font_data.h`); LovyanGFX, NimBLE-Arduino and the ESP32 Arduino core, downloaded when you build; map data, © OpenStreetMap contributors (ODbL).
 
 This project is not connected with or approved by Apple, Google, Gadgetbridge, Espruino, Adafruit, Seeed or any other company named here.
