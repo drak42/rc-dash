@@ -8,6 +8,7 @@
 #include "dash.h"
 #include "motion.h"
 #include "gps.h"
+#include "share.h"
 #ifndef IMU_TURN      // degrees the sensor's X arrow is turned from straight ahead, anticlockwise seen from above: 0, 90, 180 or 270
 #define IMU_TURN 0
 #endif
@@ -43,14 +44,18 @@ static void moveTask(void*){ static Motion m;float u[3]={0,0,1};if(store.getByte
 // ---- speaker: one pin into an analogue amplifier (PAM8302), or three into an I2S amplifier (MAX98357A)
 static Sound*snd;
 static void soundTask(void*){ static int16_t mono[128],st[256];for(;;){snd->render(mono,128);for(int i=0;i<128;i++)st[i*2]=st[i*2+1]=mono[i];size_t w;i2s_write(I2S_NUM_0,st,sizeof st,&w,portMAX_DELAY);} }
-static void soundBegin(){ const bool pdm=PIN_SPK_BCLK<0; i2s_config_t c={};c.mode=(i2s_mode_t)(I2S_MODE_MASTER|I2S_MODE_TX|(pdm?I2S_MODE_PDM:0));c.sample_rate=Sound::RATE;c.bits_per_sample=I2S_BITS_PER_SAMPLE_16BIT;c.channel_format=I2S_CHANNEL_FMT_RIGHT_LEFT;c.communication_format=I2S_COMM_FORMAT_STAND_I2S;c.dma_buf_count=4;c.dma_buf_len=128;c.tx_desc_auto_clear=true;
+static void soundBegin(){ const bool pdm=PIN_SPK_BCLK<0; i2s_config_t c={};c.mode=(i2s_mode_t)(I2S_MODE_MASTER|I2S_MODE_TX|(pdm?I2S_MODE_PDM:0));c.sample_rate=Sound::RATE;c.bits_per_sample=I2S_BITS_PER_SAMPLE_16BIT;c.channel_format=I2S_CHANNEL_FMT_RIGHT_LEFT;c.communication_format=I2S_COMM_FORMAT_STAND_I2S;c.dma_buf_count=HAS_RUNS?8:4;c.dma_buf_len=128;c.tx_desc_auto_clear=true;
   if(i2s_driver_install(I2S_NUM_0,&c,0,nullptr)!=ESP_OK){Serial.println("no sound: driver");return;} i2s_pin_config_t p={};p.mck_io_num=I2S_PIN_NO_CHANGE;p.bck_io_num=pdm?I2S_PIN_NO_CHANGE:PIN_SPK_BCLK;p.ws_io_num=pdm?I2S_PIN_NO_CHANGE:PIN_SPK_LRC;p.data_out_num=PIN_SPK;p.data_in_num=I2S_PIN_NO_CHANGE;
   if(i2s_set_pin(I2S_NUM_0,&p)!=ESP_OK){Serial.println("no sound: pins");return;} xTaskCreate(soundTask,"sound",3072,nullptr,3,nullptr); }
 // ---- wheel
 static volatile uint32_t wLast=0,wGap=0;
 static void IRAM_ATTR wheelIsr(){uint32_t t=micros(),g=t-wLast;if(g>1000){wGap=g;wLast=t;}}
 static Gps gps;
-static void begin(Dash&d){ store.begin("extras");snd=&d.snd;d.cells=BAT_CELLS;d.volume=store.getInt("vol",70);d.engine=store.getBool("engine",true);
+static void begin(Dash&d){ store.begin("extras");snd=&d.snd;d.cells=BAT_CELLS;d.volume=store.getInt("vol",70);d.engine=store.getBool("engine",true);d.keepRuns=store.getBool("runs",true);
+#if HAS_RUNS
+  if(!runs::begin())Serial.println("runs: storage problem");else Serial.printf("runs: %d saved\n",runs::saved);
+#endif
+
   d.fitted=PIN_IMU_SDA>=0||PIN_GPS>=0||PIN_BAT>=0||PIN_WHEEL>=0;
   if(PIN_IMU_SDA>=0)xTaskCreate(moveTask,"motion",4096,nullptr,4,nullptr); if(PIN_SPK>=0)soundBegin();
   if(PIN_GPS>=0){Serial1.setRxBufferSize(1024);Serial1.begin(38400,SERIAL_8N1,PIN_GPS,-1);} if(PIN_BAT>=0)analogReadMilliVolts(PIN_BAT); if(PIN_WHEEL>=0){pinMode(PIN_WHEEL,INPUT_PULLUP);attachInterrupt(digitalPinToInterrupt(PIN_WHEEL),wheelIsr,FALLING);} }
@@ -59,11 +64,17 @@ static void poll(Dash&d,uint32_t now){
   if(PIN_GPS>=0){ static const uint32_t BD[]={38400,9600,115200};static int bi=0;static uint32_t seen=0,tb=0;if(gps.good!=seen){if(!seen)Serial.printf("GPS talks at %u\n",(unsigned)BD[bi]);seen=gps.good;tb=now;}
     if(now-tb>(seen?15000u:2500u)){tb=now;bi=(bi+1)%3;Serial1.updateBaudRate(BD[bi]);} // modules differ, so try the usual speeds
     for(int i=0;i<600&&Serial1.available();i++)if(gps.feed((char)Serial1.read())){d.setGps(gps.lat,gps.lon,gps.kph,gps.hdg);
+#if HAS_RUNS
+      runs::fix(d,gps.utc,gps.lat,gps.lon,gps.kph,gps.ele,gps.sats);
+#endif
 #ifdef GPS_TZ  // clock from the satellites, for example '-DGPS_TZ="NZST-12NZDT,M9.5.0,M4.1.0/3"'
       if(!d.ph.link&&gps.utc){setenv("TZ",GPS_TZ,1);tzset();time_t t=(time_t)gps.utc;struct tm l;localtime_r(&t,&l);d.ph.hh=l.tm_hour;d.ph.mm=l.tm_min;d.ph.tsync=now-l.tm_sec*1000;}
 #endif
     } }
+#if HAS_RUNS
+  runs::poll(d,now);
+#endif
   if(PIN_BAT>=0){static uint32_t t=0;if(now-t>200){t=now;uint32_t s=0;for(int i=0;i<8;i++)s+=analogReadMilliVolts(PIN_BAT);d.setBattery(s/8000.f*BAT_RATIO);}}
   if(PIN_WHEEL>=0){noInterrupts();uint32_t g=wGap,l=wLast;interrupts();uint32_t q=micros()-l;if(q>g)g=q;d.setWheel(!l||g>1500000?0:WHEEL_MM*3600.f/g);}
-  static int vol=-1;static bool en=true;static uint32_t tv=0;if(vol<0){vol=d.volume;en=d.engine;}if((vol!=d.volume||en!=d.engine)&&now-tv>2000){tv=now;vol=d.volume;en=d.engine;store.putInt("vol",vol);store.putBool("engine",en);} }
+  static int vol=-1;static bool en=true,kr=true;static uint32_t tv=0;if(vol<0){vol=d.volume;en=d.engine;kr=d.keepRuns;}if((vol!=d.volume||en!=d.engine||kr!=d.keepRuns)&&now-tv>2000){tv=now;vol=d.volume;en=d.engine;kr=d.keepRuns;store.putInt("vol",vol);store.putBool("engine",en);store.putBool("runs",kr);} }
 }

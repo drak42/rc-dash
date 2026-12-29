@@ -4,7 +4,7 @@
 
 > **Work in progress. All contributions are welcome:** ideas, test results, fixes, and new boards or screens. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-A tiny working car screen for an RC dashboard. It has a map with turn directions, music, gauges, a trail page with roll, pitch and g-force, and a home page, in its own trail-truck style.
+A tiny working car screen for an RC dashboard. It has a map with turn directions, music, gauges, a trail page with roll, pitch and g-force, a run recorder, and a home page, in its own trail-truck style.
 One program runs on several ESP32 boards and common small screens, and the layout fits itself to the screen.
 The driver's phone can supply the real time, music, notifications, directions (Android), speed, position and streets. With no phone it drives a made-up city by itself.
 
@@ -81,7 +81,7 @@ All optional, and all off until you give them a pin. Pick what you want and whic
 | Extra | Pins | What it adds |
 |---|---|---|
 | Motion sensor | `PIN_IMU_SDA`, `PIN_IMU_SCL` | Roll, pitch, g-force, jumps, rollover warning |
-| GPS module | `PIN_GPS` | Speed, direction, position |
+| GPS module | `PIN_GPS` | Speed, direction, position, and recorded runs as GPX files |
 | Drive battery | `PIN_BAT` | Real voltage, low warning. **Only through two resistors** |
 | Speaker with amplifier | `PIN_SPK` | Engine sound, horn, tones |
 | Wheel sensor | `PIN_WHEEL` | True speed at crawling pace, also indoors |
@@ -128,6 +128,22 @@ The printed parts for the dash, shown as computer renders. Nothing has been prin
 Short press: next screen. Hold: home. Hold 4 seconds: turn the picture upside down (remembered).
 On the trail page with a motion sensor, hold does something else: it saves the way the car stands now as level and clears the highest values.
 
+On the Run page, hold gets your recorded runs, see below.
+
+## Recorded runs
+With a GPS module fitted, the dash records each run by itself. Recording starts once the car has driven a few metres, and a red dot shows next to the clock. Each time you switch on, a new run begins.
+
+To get the files, on an iPhone or any other phone or computer:
+1. Press until the Run page shows, then hold the button and let go. The dash restarts as a small Wi-Fi network. Bluetooth is off for as long as this lasts.
+2. Scan the code on the dash with the phone's camera, or join the network with the password shown.
+3. The dash now shows a second code. Scan it, or open `http://192.168.4.1` in Safari or Chrome. If the phone says the network has no internet, stay connected.
+4. Tap **Save GPX**. On an iPhone the file goes to Files, Downloads, and from there to any app that opens GPX files.
+5. Press the dash's button. It goes back to normal, and does so by itself after ten minutes without use.
+
+There is room for about 15 hours of driving. When the space is full, recording stops with a message; the dash never deletes a run by itself. Pulling the battery costs at most the last 10 seconds or so. A run holds position, height, time and speed, plus tilt and battery voltage if you fitted those parts. Times in the file are UTC, as GPX requires.
+
+**Privacy:** the runs show where you drove. They stay on the dash until you delete them, and whoever holds the dash can read them. Turn recording off on the phone page, or leave it out with `-DRUN_LOG=0`.
+
 ## Phone
 **iPhone, no app:** Settings > Bluetooth > RC Dash, then allow notifications. The dash then shows the iPhone's time, the song playing, and new messages and calls.
 
@@ -142,17 +158,17 @@ Without street data the map page becomes one large turn sign. To avoid step 3's 
 
 **GPS and real streets, iPhone or Android:** these need the phone page, `web/index.html`, on an https address. Android: Chrome. iPhone: a Web Bluetooth browser such as Bluefy, not Safari. The page also sends typed songs and messages.
 
-The phone page's GPS follows the phone, not the car, unless the car has its own GPS module. "Show the real streets" sends the phone's location to the OpenStreetMap Overpass service. Anyone nearby can connect to the dash; it can only change what the screen shows and play or mute sounds.
+The phone page's GPS follows the phone, not the car, unless the car has its own GPS module. "Show the real streets" sends the phone's location to the OpenStreetMap Overpass service. Anyone nearby can connect to the dash; it can only change what the screen shows, play or mute sounds, and turn recording on or off. It can't read your recorded runs.
 
 ## Simulated, not measured
 Checkpoint and hazard reports, traffic, and the route when no phone is sending directions. With no sensor or throttle signal at all, the battery, motor and trail readings are made up too and marked DEMO. Once one is fitted, whatever has no sensor shows `--`; motor temperature always does.
 
 ## Tested so far
-Every screen shape, the sound, and the handling of phone messages, motion and GPS readings are tested on a PC with made-up data, and all twelve setups in `platformio.ini` compile. **Nothing has run on real hardware yet**: screen offsets and colours, frame rate, the Bluetooth link, the sensors and the speaker still need a real board.
+Every screen shape, the sound, and the handling of phone messages, motion and GPS readings, and recording and downloading runs are tested on a PC with made-up data. The GPX file passes the official GPX 1.1 check, and all twelve setups in `platformio.ini` compile. **Nothing has run on real hardware yet**: screen offsets and colours, frame rate, the Bluetooth link, the sensors, the speaker, saving runs and the Wi-Fi download still need a real board.
 
 ## For developers
-`src/dash.cpp` screens, `src/gfx.h` drawing, `src/ios.h` iPhone messages, `src/android.h` Gadgetbridge messages, `src/board.h` boards, screens and pins, `src/extras.h` sensors and speaker, `src/motion.h` tilt and g-force, `src/gps.h` GPS text, `src/sound.h` engine and tones, `docs/PROTOCOL.md` phone messages.
-`sh tools/test.sh` tests on the PC, `sh tools/build_web.sh` rebuilds the page, `node sim/web_test.mjs` tests it.
+`src/dash.cpp` screens, `src/gfx.h` drawing, `src/ios.h` iPhone messages, `src/android.h` Gadgetbridge messages, `src/board.h` boards, screens and pins, `src/extras.h` sensors and speaker, `src/motion.h` tilt and g-force, `src/gps.h` GPS text, `src/track.h` recording and GPX, `src/share.h` storage and Wi-Fi download, `src/sound.h` engine and tones, `docs/PROTOCOL.md` phone messages.
+`sh tools/test.sh` tests on the PC (once first: `pio pkg install -e pod`), `sh tools/build_web.sh` rebuilds the page, `node sim/web_test.mjs` tests it.
 
 ## Licences
 This software: GPL-3.0-or-later. Anyone may use, change and share it, also commercially, as long as versions they pass on keep the same licence and come with their source code.

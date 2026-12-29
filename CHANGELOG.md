@@ -3,11 +3,20 @@
 Versions are `major.minor.patch`: patch for fixes, minor for new features, major when wiring, settings or phone messages stop working with older versions. Each version has a git tag such as `v0.1.0`. Versions below 1.0.0 are test versions.
 
 ## [Unreleased]
-Documentation only, the software is unchanged.
+
+## [0.3.0] - 2026-12-29
+Tested on a PC only, not on a real board, GPS module or phone.
 
 ### Added
+- Runs: with a GPS module fitted, the dash records each run by itself, with position, height, speed, tilt and battery voltage
+- Run page: the line driven, distance, time and top speed. A red dot next to the clock shows that it is recording
+- Get the runs as standard GPX files: hold the button on the Run page, join the dash's own Wi-Fi network and save them in the phone's browser. No app or internet needed
+- Message `K:` and a switch on the phone page to turn recording off. `-DRUN_LOG=0` leaves it out completely
 - README: all screen shapes, the wiring and renders of the printed case and boxes
 - Build guide: a suggested GPS module, and a check of its output voltage
+
+### Changed
+- Boards with 4 MB flash now use one large program area and 1.9 MB for runs. Load this version over USB; settings are kept
 
 ### Fixed
 - Wiring picture: it said to power every GPS from 3V3, but many modules need 5 V. Follow the voltage marked on yours

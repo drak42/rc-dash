@@ -68,6 +68,8 @@ Use the supply voltage the maker gives. A 5 V module such as the TBS M10 takes i
 
 Check: the monitor prints `GPS talks at ..`. The first position outdoors can take a minute or more. Most modules send one position a second; for a fast car, set the module to 5 or 10 a second with the maker's tool or u-blox u-center. GPS is a few metres off at best, so use a wheel sensor for speed at crawling pace.
 
+With a GPS fitted, the dash also records your runs. After the first drive, open the Run page: it must show the line you drove. Then hold the button there and save the run on your phone, as the README explains under "Recorded runs". Saving to the board's memory can make the picture or sound hiccup for a moment every 10 seconds; please report it if it bothers you. To leave recording out, add `-DRUN_LOG=0`.
+
 ### Battery voltage
 **Never connect the battery straight to the board.** Wire 100k from battery plus to the pin, 10k from the pin to ground, and the 100 nF capacitor next to the 10k. With these values up to 6S is within range. Put the 100k at the battery end of the wire, so a rubbed-through wire can't short the pack.
 
@@ -107,6 +109,9 @@ See the README's wiring notes. It drives the engine sound and the throttle bar.
 | `--` on the trail page | Swap SDA and SCL, check 3V3, read the monitor |
 | Roll and pitch swapped or reversed | Set `IMU_TURN`, then set level again |
 | No GPS position | Go outdoors, check that TX goes to `PIN_GPS`, wait two minutes |
+| The Run page is missing | It only shows with `PIN_GPS` set and without `-DRUN_LOG=0` |
+| "Storage problem" on the Run page | Load the software again over USB, so the board gets its storage area |
+| The phone can't open the runs page | Stay on the dash's Wi-Fi when the phone warns about no internet, and type `http://` in front of the address |
 | Hiss or whine from the speaker | Turn the screw on the amplifier down, shorten the wire to A+, use a cleaner 5 V supply |
 | No sound at all | Check that volume isn't 0 on the phone page, then press Horn there |
 | The build stops with "Two things share one pin" | Move one, or switch it off with `-1` |

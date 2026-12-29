@@ -29,7 +29,7 @@ void Dash::makeCity(){
 }
 P2 Dash::at(float s,float*h)const{int i=1;while(i<nrt_-1&&rs_[i]<s)i++;float l=rs_[i]-rs_[i-1],t=l>0?sat((s-rs_[i-1])/l):0;P2 a=rt_[i-1],b=rt_[i];if(h)*h=atan2f(b.x-a.x,b.y-a.y);return{a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t};}
 void Dash::begin(uint16_t*buf,int w,int h){buf_=buf;c.init(buf,w,h);k_=fminf(h/172.f,w/306.f);makeCity();P2 p=at(0,&ch_);cx_=p.x;cy_=p.y;}
-void Dash::go(int v){if(v<=V_BOOT||v>=V_COUNT||v==v_)return;v_=v;tview_=now_;} void Dash::next(){snd.play(S_CLICK);go(v_==V_BOOT||v_==V_COUNT-1?V_HOME:v_+1);} void Dash::home(){snd.play(S_CLICK);go(V_HOME);}
+void Dash::go(int v){if(v<=V_BOOT||v>=V_COUNT||v==v_||!shown(v))return;v_=v;tview_=now_;} void Dash::next(){snd.play(S_CLICK);int v=v_+1;if(v_==V_BOOT||v>=V_COUNT||!shown(v))v=V_HOME;go(v);} void Dash::home(){snd.play(S_CLICK);go(V_HOME);}
 void Dash::say(const char*t,const char*b,int tone){cpy(nt_,t,sizeof nt_);cpy(nb_,b,sizeof nb_);note_=true;tnote_=now_;snd.play(tone);}
 void Dash::setLink(bool on){if(on&&!ph.link)say("Phone connected","Live details are on",S_MESSAGE);if(!on){if(!hasGps_)ph.fix=false;ph.title[0]=0;ph.batt=-1;ph.street[0]=0;ph.nav=false;ln_=0;}ph.link=on;}
 // ---------------------------------------------------------------- phone protocol, see docs/PROTOCOL.md
@@ -42,6 +42,7 @@ void Dash::line(char*s){
     case'O':{char*e;double la=strtod(a,&e);if(*e!=',')break;double lo=strtod(e+1,nullptr);if(!(fabs(la)<=90&&fabs(lo)<=180))break;if(!org_||la!=ola_||lo!=olo_){ola_=la;olo_=lo;org_=true;if(hasGps_)ph.fix=false;}}break;
     case'A':nums(1);if(n)volume=f[0]<0?0:f[0]>100?100:(int)f[0];break;
     case'E':nums(1);if(n)engine=f[0]!=0;break;
+    case'K':nums(1);if(n)keepRuns=f[0]!=0;break;
     case'H':nums(1);snd.play(n&&f[0]>0&&f[0]<S_COUNT?(int)f[0]:S_HORN);break;
     case'G':nums(4);if(hasGps_)break;if(n==4&&fabsf(f[0])<30000&&fabsf(f[1])<30000){bool was=ph.fix;ph.x=f[0];ph.y=f[1];ph.kph=f[2]<0?0:f[2]>399?399:f[2];if(f[3]>=0)ph.hdg=fmodf(f[3],360)*PI_/180;ph.fix=true;ph.tfix=now_;if(!was){cx_=ph.x;cy_=ph.y;ch_=ph.hdg;}}break;
     case'B':nums(1);if(n)ph.batt=f[0]<0?0:f[0]>100?100:(int)f[0];break;
@@ -77,6 +78,11 @@ void Dash::sensors(){
 }
 void Dash::volt(char*o,int n)const{if(fitted&&!hasBat_)snprintf(o,n,"-- V");else snprintf(o,n,"%.1f V",hasBat_?volts_:10.2f+2.4f*batt_/100);}
 void Dash::kmh(char*o,int n)const{if(speedKnown())snprintf(o,n,"%d",(int)(kph_+.5f));else snprintf(o,n,"--");}
+void Dash::setRun(const Run&r){int w=run_.state;run_=r;if(w==r.state)return;if(r.state==R_ON&&w!=R_ON){ntl_=0;tstep_=2;say("Recording","This run is being saved",S_CLICK);}else if(r.state==R_FULL)say("No space for runs","Hold on the Run page",S_WARN);else if(r.state==R_BAD)say("Runs not saved","Storage problem",S_WARN);}
+void Dash::share(const char*n,const char*p,int s,const uint8_t*q,int m){net_=n;pass_=p;step_=s;qr_=q;qn_=q?m:0;v_=V_SHARE;}
+// keeps the shape of the run: when the list is full, every second point goes and the steps get longer
+void Dash::trace(){bool on=run_.state==R_ON,demo=run_.state==R_NONE&&!fitted;if(!on&&!demo)return;if(on&&!freeDrive())return;float x=on?ph.x:cx_,y=on?ph.y:cy_;
+  if(ntl_){float d=hypotf(x-tl_[ntl_-1].x,y-tl_[ntl_-1].y);if(d<tstep_)return;if(demo&&d>150)ntl_=0;}if(ntl_==MAXL){for(int i=0;i<MAXL/2;i++)tl_[i]=tl_[i*2+1];ntl_=MAXL/2;tstep_*=2;}tl_[ntl_++]={x,y};}
 // ---------------------------------------------------------------- driving
 void Dash::sim(){
   if(ph.nav&&now_-ph.tnav>900000)ph.nav=false;
@@ -84,7 +90,7 @@ void Dash::sim(){
   else{ float L=rs_[nrt_-1]; if(hasThr_&&now_-tthr_>600)hasThr_=false; float want=47+5*sinf(now_*.0004f); for(int i=0;i<nt2_;i++){float d=tn_[i].s-s_;if(demoSound&&!ph.nav&&d>0&&d<60&&beep_!=i){beep_=i;snd.play(S_TURN);}if(d>-14&&d<45)want=fminf(want,20+fmaxf(0,d)*.6f);} want=fminf(want,8+(L-s_)*.7f);
     if(hasThr_)want=fmaxf(0,thr_)*90; if(tarr_)want=0; if(hasWh_)want=wh_; kph_+=(want-kph_)*(1-expf(-dt_*(hasWh_?8:want<kph_?2.2f:.9f))); s_+=kph_/3.6f*dt_;
     if(s_>=L-3&&!tarr_)tarr_=now_; if(tarr_&&now_-tarr_>6000){tarr_=0;s_=0;P2 p=at(0,&ch_);cx_=p.x;cy_=p.y;} float h;P2 p=at(s_,&h);cx_=p.x;cy_=p.y;ch_=wrap(ch_+wrap(h-ch_)*(1-expf(-dt_*5))); }
-  if(!ph.title[0]){tpos_+=dt_;if(tpos_>=SONGS[track_].d){tpos_=0;track_=(track_+1)%3;}} if(!hasBat_){batt_-=dt_*(.01f+kph_*.0006f);if(batt_<12)batt_=100;}
+  trace(); if(!ph.title[0]){tpos_+=dt_;if(tpos_>=SONGS[track_].d){tpos_=0;track_=(track_+1)%3;}} if(!hasBat_){batt_-=dt_*(.01f+kph_*.0006f);if(batt_<12)batt_=100;}
 }
 void Dash::clock(char*o)const{int m=ph.hh>=0?ph.hh*60+ph.mm+(int)((now_-ph.tsync)/60000):10*60+9+(int)(now_/60000);m%=1440;snprintf(o,8,"%d:%02d",m/60,m%60);}
 // ---------------------------------------------------------------- map
@@ -153,8 +159,8 @@ void Dash::icon(int k,float x,float y,float s){float r=s/2; if(k>=20){static con
   else if(k==1){c.circle(x,y,r,TEAL);c.ring(x,y,r*.74f,r*.1f,INK);c.circle(x,y,r*.4f,WHITE);c.circle(x,y,r*.13f,INK);}
   else if(k==2){c.ring(x,y+r*.15f,r,r*.24f,AMBER,-2,2);c.line(x,y+r*.2f,x+r*.42f,y-r*.4f,r*.2f,WHITE);}
   else{c.rect((int)(x-r),(int)(y-r*.7f),(int)s,(int)(s*.7f),TRAIL);c.line(x-r*.9f,y-r*.6f,x,y+r*.15f,r*.14f,INK,255,false);c.line(x+r*.9f,y-r*.6f,x,y+r*.15f,r*.14f,INK,255,false);} }
-void Dash::bar(){int h=(int)top();c.rect(0,0,c.W,h,INK);char b[24];clock(b);c.text(U(7),h/2.f,b,T(11),WHITE);if(ph.link){if(ph.batt>=0)snprintf(b,sizeof b,"phone %d%%",ph.batt);else strcpy(b,"phone");c.text(c.W/2.f,h/2.f,b,T(10),SAND,1);}
-  float x=c.W-U(7);for(int v=V_COUNT-1;v>=V_HOME;v--){float w=U(v==v_?16:7);x-=w;c.rrect(x,h/2.f-U(2.5f),w,U(5),U(2.5f),v==v_?TRAIL:RAISED);x-=U(4);}}
+void Dash::bar(){int h=(int)top();c.rect(0,0,c.W,h,INK);char b[24];clock(b);c.text(U(7),h/2.f,b,T(11),WHITE);if(run_.state==R_ON)c.circle(U(7)+Canvas::textW(b,Canvas::font(T(11)))+U(9),h/2.f,fmaxf(2,U(3.6f)),rgb(255,72,56));if(ph.link){if(ph.batt>=0)snprintf(b,sizeof b,"phone %d%%",ph.batt);else strcpy(b,"phone");c.text(c.W/2.f,h/2.f,b,T(10),SAND,1);}
+  float x=c.W-U(7);for(int v=V_COUNT-1;v>=V_HOME;v--){if(!shown(v))continue;float w=U(v==v_?16:7);x-=w;c.rrect(x,h/2.f-U(2.5f),w,U(5),U(2.5f),v==v_?TRAIL:RAISED);x-=U(4);}}
 void Dash::homeV(){int t0=(int)top();bool tn=tiny();char b[48];c.rect(0,0,c.W,c.H,PANEL);float lw=tn?0:c.W*.36f,g=U(5),H=c.H-t0;
   if(!tn){clock(b);c.text(lw/2,t0+H*.40f,b,T(36),WHITE,1);c.text(lw/2,t0+H*.62f,ph.link?"phone linked":"no phone",T(11),SAND,1,lw-4);for(int i=0;i<3;i++){float z=U(9);P2 q[4]={{lw/2+(i-1)*U(16)-z*.6f,t0+H*.82f},{lw/2+(i-1)*U(16),t0+H*.82f-z*.6f},{lw/2+(i-1)*U(16)+z*.6f,t0+H*.82f},{lw/2+(i-1)*U(16),t0+H*.82f-z*.25f}};c.poly(q,4,i==(int)(now_/400%3)?TRAIL:RAISED);}}
   static const char*N3[3]={"MAP","MUSIC","RIG"};static const Col K3[3]={TRAIL,TEAL,AMBER};float rh=(H-4*g)/3;
@@ -195,10 +201,31 @@ void Dash::trail(){int t0=(int)top();float H=c.H-t0;bool tn=tiny(),tall=H>c.W*.7
       if(no)strcpy(b,"--");else snprintf(b,sizeof b,"%.1f g",hypotf(gx_,gy_));if(tall)c.text(c.W*.72f,y,b,T(26),WHITE,1);else c.text(x,ny,b,ns,WHITE,1);} }
   if(!tall)for(int i=1;i<3;i++)c.rect((int)(cw*i),t0+(int)U(8),1,(int)(ch-U(12)),RAISED);
   if(!tn){float y=c.H-foot;c.rect(0,(int)y,c.W,(int)foot+1,RAISED);if(no)strcpy(b,"No motion sensor found");else snprintf(b,sizeof b,"%s   roll %d   pitch %d   %.1f g   %d km/h",fitted||hasMot_?"MAX":"DEMO MAX",(int)lroundf(maxR_),(int)lroundf(maxP_),maxG_,(int)(top_+.5f));c.text(c.W/2.f,y+foot/2,b,T(10),WHITE,1,c.W-U(8));}}
+// ---------------------------------------------------------------- run: what the car's own GPS has recorded
+void Dash::runV(){int t0=(int)top();float H=c.H-t0;bool tn=tiny(),tall=H>c.W*.72f,demo=run_.state==R_NONE;char b[48];c.rect(0,0,c.W,c.H,PANEL);
+  Run r=run_;if(demo){r.m=odo_;r.secs=now_/1000;r.top=top_;} bool on=r.state==R_ON;float foot=U(tn?30:24),mh=tall?(H-foot)*.5f:H-foot,mw=tall?c.W:c.W*.42f,g=U(6);
+  c.rrect(g,t0+g,mw-2*g+(tall?0:g),mh-2*g,U(5),INK); // the line driven, north up
+  float x0=1e9f,x1=-1e9f,y0=1e9f,y1=-1e9f;for(int i=0;i<ntl_;i++){x0=fminf(x0,tl_[i].x);x1=fmaxf(x1,tl_[i].x);y0=fminf(y0,tl_[i].y);y1=fmaxf(y1,tl_[i].y);}
+  float bx=g,by=t0+g,bw=mw-2*g+(tall?0:g),bh=mh-2*g;if(ntl_>1){float pd=U(11),s=fminf((bw-2*pd)/fmaxf(x1-x0,8),(bh-2*pd)/fmaxf(y1-y0,8)),ox=bx+bw/2-(x0+x1)/2*s,oy=by+bh/2+(y0+y1)/2*s;for(int i=1;i<ntl_;i++)c.line(ox+tl_[i-1].x*s,oy-tl_[i-1].y*s,ox+tl_[i].x*s,oy-tl_[i].y*s,fmaxf(1.4f,U(2.6f)),TRAIL);
+    c.circle(ox+tl_[0].x*s,oy-tl_[0].y*s,fmaxf(1.8f,U(3.4f)),TEAL);c.circle(ox+tl_[ntl_-1].x*s,oy-tl_[ntl_-1].y*s,fmaxf(2.2f,U(4.6f)),WHITE);}
+  else c.text(bx+bw/2,by+bh/2,"no line yet",T(10),SAND,1,bw-4);
+  char d[16],t[16],k[16];if(r.m<999.5f)snprintf(d,sizeof d,"%d m",(int)(r.m+.5f));else snprintf(d,sizeof d,"%.2f km",r.m/1000);if(r.secs<3600)snprintf(t,sizeof t,"%d:%02d",(int)(r.secs/60),(int)(r.secs%60));else snprintf(t,sizeof t,"%d:%02d:%02d",(int)(r.secs/3600),(int)(r.secs/60%60),(int)(r.secs%60));snprintf(k,sizeof k,"%d km/h",(int)(r.top+.5f));
+  static const char*L[3]={"DISTANCE","TIME","TOP SPEED"};const char*V[3]={d,t,k};float X=tall?U(12):mw+U(8),Y=tall?t0+mh:t0+U(2),W=c.W-X-U(6),h=(tall?H-foot-mh:H-foot)/3;
+  for(int i=0;i<3;i++){float y=Y+h*(i+.5f);if(tn){c.text(X,y,V[i],T(i?13:16),i?SAND:WHITE,0,W);continue;}if(tall){c.text(X,y,L[i],T(10),SAND);c.text(c.W-U(12),y,V[i],T(18),WHITE,2);}else{c.text(X,y-h*.25f,L[i],T(9),SAND);c.text(X,y+h*.16f,V[i],T(19),WHITE,0,W);}}
+  float y=c.H-foot;c.rect(0,(int)y,c.W,(int)foot+1,RAISED);bool blink=now_/600%2;Col dot=on?(blink?rgb(255,72,56):rgb(120,40,34)):r.state==R_FULL||r.state==R_BAD?AMBER:SAND;c.circle(U(13),y+foot/2,fmaxf(2,U(4)),dot);
+  // what it is doing, taking turns with how to get the files
+  const char*s=demo?(tn?"DEMO, needs GPS":"DEMO, recording needs a GPS module"):r.state==R_GPS?"Waiting for GPS":r.state==R_READY?"Ready, starts when you drive":on?"Recording":r.state==R_FULL?"Full, no room for more":r.state==R_OFF?"Recording is off":"Storage problem";
+  if(demo||(!r.saved&&!on)||now_/4000%2==0){if(on&&r.lost)s="Paused, waiting for GPS";else if(on&&!tn){snprintf(b,sizeof b,"Recording, storage %d%% used",r.used);s=b;}}else if(tn)s="Hold: get runs";else{snprintf(b,sizeof b,"%d run%s saved, hold to get them",r.saved,r.saved==1?"":"s");s=b;}
+  c.text(U(24),y+foot/2,s,T(11),WHITE,0,c.W-U(30));}
+void Dash::shareV(){c.rect(0,0,c.W,c.H,PANEL);bool tn=tiny(),tall=c.H>c.W*.72f;float W=c.W,H=c.H;
+  float q=tall?fminf(H*.56f,W):fminf(H,W*.55f),qx=tall?(W-q)/2:W-q,qy=tall?H-q:0,X=U(tn?6:12),w=tall?W-2*X:qx-X-U(4),h=tall?H-q:H;if(!qn_){w=W-2*X;h=H;}
+  if(qn_){int z=(int)(q/(qn_+3));if(z<1)z=1;float s=(float)z*qn_;c.rect((int)qx,(int)qy,(int)ceilf(q),(int)ceilf(q),rgb(255,255,255));int ox=(int)(qx+(q-s)/2),oy=(int)(qy+(q-s)/2);for(int y=0;y<qn_;y++)for(int x=0;x<qn_;x++)if(qr_[y*qn_+x])c.rect(ox+x*z,oy+y*z,z,z,0);}
+  const char*A[2][5]={{"1  JOIN WI-FI",net_,"password",pass_,"press to stop"},{"2  OPEN PAGE","192.168.4.1","to save your runs","","press when done"}};const char**t=A[step_>0];static const float S[5]={11,15,10,16,10};const Col K[5]={TRAIL,WHITE,SAND,WHITE,SAND};
+  for(int i=0;i<5;i++)c.text(X,h*(.12f+.19f*i),t[i],T(S[i]),K[i],0,w);}
 void Dash::boot(){c.rect(0,0,c.W,c.H,0);float t=(now_-tview_)/1000.f,a=ease(t*1.6f),o=ease((t-2.1f)*3);int v=(int)(255*a*(1-o));float x=c.W/2.f,y=c.H*.43f,r=c.H*.17f;for(int i=0;i<8;i++){float g=i*.7854f+t*.9f;c.line(x+cosf(g)*r*.86f,y+sinf(g)*r*.86f,x+cosf(g)*r*1.16f,y+sinf(g)*r*1.16f,r*.3f,WHITE,v,false);}c.ring(x,y,r,r*.34f,WHITE,0,7,v);c.circle(x,y,r*.28f,TRAIL,v);c.text(x,c.H*.76f,"RC DRIVE",T(15),WHITE,1,0,v);c.text(x,c.H*.90f,"v" DASH_VERSION,T(9),SAND,1,0,v);}
 void Dash::toast(){if(!note_)return;uint32_t t=now_-tnote_;if(t>5200){note_=false;return;}float k=ease(t/260.f)*(1-ease(((float)t-4900)/300)),h=U(tiny()?58:44),y=top()-h+h*k;c.rect(0,(int)y,c.W,(int)h,RAISED);c.rect(0,(int)(y+h-fmaxf(1,U(3))),c.W,(int)fmaxf(1,U(3)),TRAIL);icon(3,U(26),y+h*.46f,U(26));c.text(U(50),y+h*.27f,nt_,T(13),WHITE,0,c.W-U(58));c.text(U(50),y+h*.66f,nb_,T(11),SAND,0,c.W-U(58));}
 void Dash::tick(uint32_t ms){if(!last_){last_=ms;tview_=ms;pk_=kph_;ph_=ch_;snd.play(S_START);}now_=ms;dt_=(ms-last_)/1000.f;last_=ms;if(dt_>.25f)dt_=.25f;sim();sensors(); if(autoNight){int h=ph.hh>=0?((ph.hh*60+ph.mm+(int)((now_-ph.tsync)/60000))/60)%24:12;night=h>=19||h<6;}
   if(v_==V_HOME&&prev_!=-1&&now_-tview_>2600){prev_=-1;go(V_NAV);} // first start: straight on to the map
   if(v_==V_BOOT&&now_-tview_>2500){v_=V_HOME;tview_=now_;} }
 void Dash::draw(uint16_t*buf,int y0,int y1){
-  c.strip(buf,y0,y1);switch(v_){case V_BOOT:boot();return;case V_HOME:homeV();break;case V_NAV:nav();break;case V_MUSIC:music();break;case V_CAR:car();break;case V_TRAIL:trail();break;}toast();bar();}
+  c.strip(buf,y0,y1);switch(v_){case V_BOOT:boot();return;case V_HOME:homeV();break;case V_NAV:nav();break;case V_MUSIC:music();break;case V_CAR:car();break;case V_TRAIL:trail();break;case V_RUN:runV();break;case V_SHARE:shareV();return;}toast();bar();}

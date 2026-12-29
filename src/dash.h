@@ -3,11 +3,13 @@
 #pragma once
 #include "gfx.h"
 #include "sound.h"
-enum View{V_BOOT,V_HOME,V_NAV,V_MUSIC,V_CAR,V_TRAIL,V_COUNT};
+enum View{V_BOOT,V_HOME,V_NAV,V_MUSIC,V_CAR,V_TRAIL,V_RUN,V_COUNT,V_SHARE};
 struct Seg{int16_t x0,y0,x1,y1;uint8_t cls;};               // metres, y = north. cls 0 lane, 1 street, 2 main road
 struct Phone{ bool link=false,fix=false; int hh=-1,mm=0; uint32_t tsync=0; int batt=-1; float x=0,y=0,kph=0,hdg=0; uint32_t tfix=0;
   char title[48]="",artist[40]="",street[40]=""; bool playing=false; float pos=0,dur=0; uint32_t tmusic=0; int limit=0;
   bool nav=false; int ndir=0; char ndist[12]="",ninstr[48]="",neta[12]=""; uint32_t tnav=0; }; // real directions from the phone
+enum RunState{R_NONE,R_GPS,R_READY,R_ON,R_FULL,R_OFF,R_BAD};   // no recorder, waiting for GPS, waiting for the car to move, recording, storage full, switched off, storage broken
+struct Run{ int state=R_NONE; float m=0,top=0; uint32_t secs=0; int saved=0,used=0; bool lost=false; }; // metres, km/h, runs kept, percent of the space used
 class Dash{
 public:
   void begin(uint16_t*buf,int w,int h);
@@ -23,6 +25,10 @@ public:
   void setMotion(float pitch,float roll,float gx,float gy,float peak=0,float air=0); // degrees and g, see motion.h
   void setGps(double lat,double lon,float kph,float hdg);  // hdg -1 = unknown
   void setWheel(float kph); void setBattery(float volts); void levelled();
+  void setRun(const Run&r); // the recorder in the car, see track.h
+  void share(const char*net,const char*pass,int step,const uint8_t*qr,int n); // the get-your-runs screen. qr = n x n bytes, 1 = dark
+  float volts()const{return hasBat_?volts_:0;} bool tilt(float&p,float&r)const{p=pit_;r=rol_;return hasMot_;} bool hasRun()const{return run_.state!=R_NONE;} const Run&run()const{return run_;}
+  bool keepRuns=true;      // record runs, message K:
   bool fitted=false;       // real sensors: never invent a reading, show -- instead
   bool demoSound=false;    // engine and turn tones for the made-up drive, for the simulator
   int cells=0,volume=70; bool engine=true; Sound snd;
@@ -38,6 +44,8 @@ private:
   float pit_=0,rol_=0,gx_=0,gy_=0,maxP_=0,maxR_=0,maxG_=0,top_=0,odo_=0,wh_=0,volts_=0,rpm_=750,pk_=0,ph_=0,over_=0,lowT_=0; int cell_=0,beep_=-1; double ola_=0,olo_=0;
   bool hasMot_=false,hasWh_=false,hasBat_=false,hasGps_=false,org_=false,rolled_=false,low_=false,spd_=false; uint32_t tmot_=0,twh_=0,tbat_=0,tgps_=0;
   void say(const char*t,const char*b,int tone); void sensors(); bool speedKnown()const{return !fitted||hasWh_||hasThr_||freeDrive();} void volt(char*o,int n)const; void kmh(char*o,int n)const;
+  Run run_; static const int MAXL=96; P2 tl_[MAXL]; int ntl_=0; float tstep_=2; const char*net_="",*pass_=""; int step_=0,qn_=0; const uint8_t*qr_=nullptr; // the line driven so far
+  bool shown(int v)const{return v!=V_RUN||run_.state!=R_NONE||!fitted;} void trace(); void runV(); void shareV();
   void trail(); void num(float x,float y,int v,float s,Col k); void truck(float x,float y,float z,float a,bool side);
   float sn_=0,cs_=1,hz_=0,F_=0,hc_=0,mx_=0; int track_=0; float tpos_=0; float batt_=100;
   uint16_t*buf_=nullptr; float k_=1; float U(float v)const{return v*k_;} float T(float v)const{float t=v*k_;return t<8?8:t;}
