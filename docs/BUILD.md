@@ -20,7 +20,7 @@ This guide builds the dash itself: board, screen, power and any extras you want.
 | Extra | Part | Also needed |
 |---|---|---|
 | Motion | LSM6DSO, LSM6DSOX, LSM6DS3 or MPU6050 (GY-521) breakout, I2C | |
-| GPS | u-blox M10 or similar with built-in antenna, 3.3 V serial output | |
+| GPS | TBS M10 (18 x 18 mm, 5 V) or a similar u-blox M10 module with built-in antenna and 3.3 V serial output | |
 | Battery voltage | | 100k and 10k resistors, 100 nF capacitor |
 | Sound | PAM8302 amplifier board and an 8 ohm speaker of 1 W or more | 1k resistor, 10 nF capacitor |
 | Wheel speed | 3.3 V Hall switch with open-drain output, small magnet | |
@@ -64,9 +64,9 @@ Connect VCC to 3V3, GND to GND, SDA and SCL to your two pins. Fix it flat and fi
 Check: the monitor prints `motion sensor at 0x..`. Stand the car on level ground, open the trail page and hold the button until "Trail page reset" shows. Tip the nose up and the right side down: the picture must do the same. Leave the car still for two seconds after each switch-on.
 
 ### GPS
-Connect VCC and GND as marked on the module, and its **TX** to `PIN_GPS`. Nothing goes to its RX. The antenna must face the sky, away from the motor, with no metal or carbon above it.
+Use the supply voltage the maker gives. A 5 V module such as the TBS M10 takes its power from the 5 V regulator, or from the board's 5V pin while you test on USB. A 3.3 V module goes to 3V3. Join the grounds and connect the module's **TX** to `PIN_GPS`. Nothing goes to its RX. Before you connect TX, measure it against ground with the module powered: it must not be above 3.3 V. The antenna must face the sky, away from the motor, with no metal or carbon above it.
 
-Check: the monitor prints `GPS talks at ..`. The first position outdoors can take a minute or more. Most modules send one position a second; for a fast car, set the module to 5 or 10 a second with the maker's tool.
+Check: the monitor prints `GPS talks at ..`. The first position outdoors can take a minute or more. Most modules send one position a second; for a fast car, set the module to 5 or 10 a second with the maker's tool or u-blox u-center. GPS is a few metres off at best, so use a wheel sensor for speed at crawling pace.
 
 ### Battery voltage
 **Never connect the battery straight to the board.** Wire 100k from battery plus to the pin, 10k from the pin to ground, and the 100 nF capacitor next to the 10k. With these values up to 6S is within range. Put the 100k at the battery end of the wire, so a rubbed-through wire can't short the pack.

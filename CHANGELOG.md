@@ -3,6 +3,14 @@
 Versions are `major.minor.patch`: patch for fixes, minor for new features, major when wiring, settings or phone messages stop working with older versions. Each version has a git tag such as `v0.1.0`. Versions below 1.0.0 are test versions.
 
 ## [Unreleased]
+Documentation only, the software is unchanged.
+
+### Added
+- README: all screen shapes, the wiring and renders of the printed case and boxes
+- Build guide: a suggested GPS module, and a check of its output voltage
+
+### Fixed
+- Wiring picture: it said to power every GPS from 3V3, but many modules need 5 V. Follow the voltage marked on yours
 
 ## [0.2.0] - 2026-12-29
 Tested on a PC only, not on a real board, sensor or speaker.
