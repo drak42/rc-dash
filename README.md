@@ -2,6 +2,8 @@
 
 © 2026 Christopher Eslick. Free software under the [GPL-3.0-or-later](LICENSE).
 
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/drak42)
+
 > **Work in progress. All contributions are welcome:** ideas, test results, fixes, and new boards or screens. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 A tiny working car screen for an RC dashboard. It has a map with turn directions, music, gauges, a trail page with roll, pitch and g-force, a run recorder, and a home page, in its own trail-truck style.
@@ -169,6 +171,9 @@ Every screen shape, the sound, and the handling of phone messages, motion and GP
 ## For developers
 `src/dash.cpp` screens, `src/gfx.h` drawing, `src/ios.h` iPhone messages, `src/android.h` Gadgetbridge messages, `src/board.h` boards, screens and pins, `src/extras.h` sensors and speaker, `src/motion.h` tilt and g-force, `src/gps.h` GPS text, `src/track.h` recording and GPX, `src/share.h` storage and Wi-Fi download, `src/sound.h` engine and tones, `docs/PROTOCOL.md` phone messages.
 `sh tools/test.sh` tests on the PC (once first: `pio pkg install -e pod`), `sh tools/build_web.sh` rebuilds the page, `node sim/web_test.mjs` tests it.
+
+## Support
+If you like the project, you can [buy me a coffee](https://buymeacoffee.com/drak42) ☕. Test results, ideas and fixes are just as welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licences
 This software: GPL-3.0-or-later. Anyone may use, change and share it, also commercially, as long as versions they pass on keep the same licence and come with their source code.
