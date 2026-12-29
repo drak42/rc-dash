@@ -8,7 +8,13 @@ A tiny working car screen for an RC dashboard. It has a map with turn directions
 One program runs on several ESP32 boards and common small screens, and the layout fits itself to the screen.
 The driver's phone can supply the real time, music, notifications, directions (Android), speed, position and streets. With no phone it drives a made-up city by itself.
 
-![Screens](docs/screens_240x135.png)
+![Every page on the 1.14" screen, 240x135](docs/screens_240x135.png)
+
+| Square screen, 240x240 | Smallest screen, 160x80 |
+|---|---|
+| ![Every page at 240x240](docs/screens_240x240.png) | ![Every page at 160x80](docs/screens_160x80.png) |
+
+These pictures come from the PC simulator, not from a real screen.
 
 **Building one? Follow the [build guide](docs/BUILD.md).**
 
@@ -79,6 +85,8 @@ All optional, and all off until you give them a pin. Pick what you want and whic
 | Wheel sensor | `PIN_WHEEL` | True speed at crawling pace, also indoors |
 
 Example: `build_src_flags = -DBOARD_XIAO_S3 -DSCREEN_114 -DPIN_RST=-1 -DPIN_IMU_SDA=8 -DPIN_IMU_SCL=43 -DPIN_BAT=1`. Every other pin can be changed the same way (`PIN_THR`, `PIN_BTN`, `PIN_BTN2` and the screen pins), and `-1` switches it off. The build stops with a message if two parts share a pin. Good pins for each board and the wiring are in the [build guide](docs/BUILD.md).
+
+![Wiring with every extra except the wheel sensor](docs/wiring.svg)
 
 ## Load it
 You need Python 3. Set it up once:
