@@ -5,28 +5,48 @@
 
 This guide builds the dash itself: board, screen, power and any extras you want. How you mount it is up to you.
 
-## 1. Choose your parts
-**You need**
+## 1. Get everything you need
+One of each unless it says otherwise. Read the list for every part you want before you order.
 
-| Part | Notes |
+### Always needed
+| Item | Notes |
 |---|---|
-| ESP32 board | Seeed XIAO ESP32S3 is the smallest good choice. Others are in the [README](../README.md) |
-| Screen | 1.14" 240x135 ST7789, for example the Adafruit Newxie (6113). Others are in the README |
-| 5 V regulator (BEC) | At least 1 A, or 2 A with a speaker. Many car BECs give 6 to 8.4 V, which destroys the board |
-| Thin silicone wire, 28 to 30 AWG, and a USB data cable | |
+| ESP32 board | Seeed XIAO ESP32S3 is the smallest good choice, without soldered pins if space is tight. Others are in the [README](../README.md) |
+| Antenna | XIAO boards only: it comes in the bag. **Click it onto the board**, or Bluetooth and Wi-Fi hardly reach the phone. The other boards have it built in |
+| Screen | 1.14" 240x135 ST7789, for example the Adafruit Newxie (6113). Others are in the README. T-Display and Waveshare 1.47 boards have their screen built in |
+| 5 V regulator (BEC) | At least 1 A, or 2 A with a speaker. It must take your battery's full voltage. Many car BECs give 6 to 8.4 V, which destroys the board. Not needed if the car already has an exact 5 V supply |
+| Plug or lead for the regulator | To suit your battery or a spare receiver socket |
+| Silicone wire, 28 to 30 AWG | About 2 m in a few colours |
+| Heat-shrink tube or electrical tape | To insulate every joint |
+| Double-sided foam tape | To fix the board, screen and regulator |
 
-**Extras, take any you like**
+### To load the software
+| Item | Notes |
+|---|---|
+| Computer | Windows, macOS or Linux, with internet |
+| USB **data** cable | To fit your board. Charge-only cables don't work |
 
+### Tools
+Soldering iron with a fine tip and solder, wire cutter and stripper, small screwdriver, and a **multimeter**. The multimeter is not optional: you measure the 5 V supply, and the GPS and battery wires, before you connect them.
+
+### Extras, take any you like
 | Extra | Part | Also needed |
 |---|---|---|
-| Motion | LSM6DSO, LSM6DSOX, LSM6DS3 or MPU6050 (GY-521) breakout, I2C | |
-| GPS | TBS M10 (18 x 18 mm, 5 V) or a similar u-blox M10 module with built-in antenna and 3.3 V serial output | |
-| Battery voltage | | 100k and 10k resistors, 100 nF capacitor |
-| Sound | PAM8302 amplifier board and an 8 ohm speaker of 1 W or more | 1k resistor, 10 nF capacitor |
-| Wheel speed | 3.3 V Hall switch with open-drain output, small magnet | |
-| Throttle | Y-lead from the receiver | 10k and 20k resistors if the signal is above 3.3 V |
+| Button | Small push button that makes contact while pressed | Not needed if you can reach the board's own BOOT button |
+| Throttle | Y-lead for the receiver's throttle channel | One 10k and one 20k resistor if the signal is above 3.3 V |
+| Motion | LSM6DSO, LSM6DSOX (Adafruit 4438), LSM6DS3 or MPU6050 (GY-521) breakout, I2C | |
+| GPS, also records your runs | TBS M10 (18 x 18 mm, 5 V) or a similar u-blox M10 module with built-in antenna and 3.3 V serial output | |
+| Battery voltage | | One 100k and one 10k resistor, one 100 nF capacitor |
+| Sound | PAM8302 amplifier board (Adafruit 2130) and an 8 ohm speaker of 1 W or more | One 1k resistor, one 10 nF capacitor, and a small sealed case for the speaker if it has none |
+| Wheel speed | 3.3 V Hall switch with open-drain output | Small magnet, strong glue |
+| Wet use | | Conformal coating, neutral-cure silicone |
 
-The BMI270 motion sensor is not supported yet.
+Any small resistor will do, 1/8 or 1/4 W. The capacitors are ordinary ceramic ones, 16 V or more. The BMI270 motion sensor is not supported yet.
+
+**Everything in the `pod_full` picture below:** XIAO ESP32S3 with antenna, Newxie, 5 V 2 A regulator, motion sensor, GPS, PAM8302 and speaker; resistors 100k, 10k and 1k; capacitors 100 nF and 10 nF. The throttle signal adds the Y-lead and, above 3.3 V, another 10k and a 20k.
+
+### Phone
+Optional. An iPhone needs no app. An Android phone needs the free app Gadgetbridge. See "Phone" in the README.
 
 ## 2. Choose your pins
 ![Wiring of the pod_full setup](wiring.svg)
@@ -48,12 +68,12 @@ The picture shows `pod_full`: a XIAO ESP32S3 with the Newxie screen, motion, GPS
 These are suggestions: use any free pin and leave out what you don't have. `PIN_BAT` must be 1 to 10 on an ESP32-S3, 32 to 39 on a classic ESP32, and 0 to 4 on a C3. The XIAO ESP32C3 has few free pins: motion on 2 (D0) and 21 (D6) works, for more take the S3. Check the numbers printed on your own board, because copies differ.
 
 ## 3. Wire the screen and load the software
-1. Wire the screen as in the README's wiring table. Keep the wires under 10 cm.
+1. Wire the screen as in the README's wiring table. Keep the wires under 10 cm. On a XIAO, click the antenna on.
 2. Connect the board to the computer by USB. **Don't connect the car's 5 V at the same time.**
-3. Load it with `pio run -e pod -t upload`, using the setup that matches your parts. The README shows how to install the tools.
+3. Load the software. [Load the software onto the ESP32](LOAD.md) explains every step, which setup to pick, and what to do if it fails.
 4. You should see a gear, `RC DRIVE` and the version number, then the home page. No picture or odd colours? See the README's notes under "Pick a board and a screen".
 
-Get this far before you add extras. Then add them one at a time, and watch `pio device monitor` after each one.
+Get this far before you add extras. Then add them one at a time, and read the monitor after each one (step 7 of the [loading guide](LOAD.md)). Each extra needs its pin in your setup, so load the software again after you change one.
 
 ## 4. Add the extras you chose
 Unplug everything before you solder. All parts share one ground.

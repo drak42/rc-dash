@@ -3,6 +3,9 @@
 Versions are `major.minor.patch`: patch for fixes, minor for new features, major when wiring, settings or phone messages stop working with older versions. Each version has a git tag such as `v0.1.0`. Versions below 1.0.0 are test versions.
 
 ## [Unreleased]
+### Added
+- Loading guide: how to get the software onto the ESP32, step by step, with a setup name for each board and help for when it fails
+- Build guide: a complete list of parts, small components and tools. It now names the XIAO's antenna, which was missing
 
 ## [0.3.0] - 2026-12-29
 Tested on a PC only, not on a real board, GPS module or phone.

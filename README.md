@@ -20,7 +20,7 @@ The driver's phone can supply the real time, music, notifications, directions (A
 
 These pictures come from the PC simulator, not from a real screen.
 
-**Building one? Follow the [build guide](docs/BUILD.md).**
+**Building one?** The [build guide](docs/BUILD.md) lists everything you need and how to wire it. The [loading guide](docs/LOAD.md) shows how to get the software onto the ESP32, step by step.
 
 Try it now: open `web/index.html` in a browser. It runs the same code as the car, engine sound included.
 
@@ -103,6 +103,8 @@ Then connect the board and run:
 .venv\Scripts\pio run -e pod -t upload
 .venv\Scripts\pio device monitor
 ```
+**New to this, or on macOS or Linux?** Follow the [loading guide](docs/LOAD.md). It has the setup name for each board and help for when loading fails.
+
 `pod` is the XIAO ESP32S3 with the Adafruit Newxie 1.14" screen. A printed case for that pair is a separate design, shown below.
 
 ## Printed case and boxes
