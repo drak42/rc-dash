@@ -13,12 +13,28 @@ One of each unless it says otherwise. Read the list for every part you want befo
 |---|---|
 | ESP32 board | Seeed XIAO ESP32S3 is the smallest good choice, without soldered pins if space is tight. Others are in the [README](../README.md) |
 | Antenna | XIAO boards only: it comes in the bag. **Click it onto the board**, or Bluetooth and Wi-Fi hardly reach the phone. The other boards have it built in |
-| Screen | 1.14" 240x135 ST7789, for example the Adafruit Newxie (6113). Others are in the README. T-Display and Waveshare 1.47 boards have their screen built in |
+| Screen | Any from the table below. Recommended: Adafruit Newxie 1.14" (6113). T-Display and Waveshare 1.47 boards have their screen built in |
 | 5 V regulator (BEC) | At least 1 A, or 2 A with a speaker. It must take your battery's full voltage. Many car BECs give 6 to 8.4 V, which destroys the board. Not needed if the car already has an exact 5 V supply |
 | Plug or lead for the regulator | To suit your battery or a spare receiver socket |
 | Silicone wire, 28 to 30 AWG | About 2 m in a few colours |
 | Heat-shrink tube or electrical tape | To insulate every joint |
 | Double-sided foam tape | To fix the board, screen and regulator |
+
+### Screens that work
+| Screen | Name | Pixels | Chip | Ready-made setups |
+|---|---|---|---|---|
+| 0.96" | `SCREEN_096` | 160x80 | ST7735S | `xiao_s3_096` |
+| 1.14", Adafruit Newxie (recommended) | `SCREEN_114` | 240x135 | ST7789 | `pod`, `pod_full` |
+| 1.14", other makes | `SCREEN_114` | 240x135 | ST7789 | `xiao_s3_114`, `xiao_c3_114`, `esp32_full`, `t_display` |
+| 1.3" or 1.54" square | `SCREEN_13` | 240x240 | ST7789 | `xiao_s3_13` |
+| 1.3" square, 7 pins, no CS | `SCREEN_13_NOCS` | 240x240 | ST7789 | `esp32_13` |
+| 1.47" | `SCREEN_147` | 320x172 | ST7789 | `xiao_s3_147`, `ws_147` |
+| 1.8" | `SCREEN_18` | 160x128 | ST7735S | `esp32_18` |
+| 1.9" | `SCREEN_19` | 320x170 | ST7789 | `s3_dev_19` |
+| 2.0" | `SCREEN_20` | 320x240 | ST7789 | `xiao_s3_20` |
+| 2.2", 2.4" or 2.8" | `SCREEN_28` | 320x240 | ILI9341 | `esp32_28` |
+
+Any board works with any of these screens. The [loading guide](LOAD.md) explains the setup names.
 
 ### To load the software
 | Item | Notes |

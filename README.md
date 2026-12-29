@@ -27,7 +27,7 @@ Try it now: open `web/index.html` in a browser. It runs the same code as the car
 Versions and changes: [CHANGELOG.md](CHANGELOG.md). The start screen shows which version is loaded.
 
 ## Pick a board and a screen
-Any board works with any screen. Set one of each in `platformio.ini`.
+Any board works with any screen. The ready-made setups cover every screen; for another mix, set one board and one screen in `platformio.ini`. What each setup name means is in the [loading guide](docs/LOAD.md).
 
 | Board | Name | Notes |
 |---|---|---|
@@ -38,17 +38,18 @@ Any board works with any screen. Set one of each in `platformio.ini`.
 | LILYGO T-Display | `BOARD_T_DISPLAY` | 1.14" screen built in, use `SCREEN_114` |
 | Waveshare ESP32-S3-LCD-1.47 | `BOARD_WS_147` | 1.47" screen built in, use `SCREEN_147` |
 
-| Screen | Name | Pixels | Chip |
-|---|---|---|---|
-| 0.96" | `SCREEN_096` | 160x80 | ST7735S |
-| 1.14" | `SCREEN_114` | 240x135 | ST7789 |
-| 1.3" or 1.54" square | `SCREEN_13` | 240x240 | ST7789 |
-| 1.3" square, 7 pins, no CS | `SCREEN_13_NOCS` | 240x240 | ST7789 |
-| 1.47" | `SCREEN_147` | 320x172 | ST7789 |
-| 1.8" | `SCREEN_18` | 160x128 | ST7735S |
-| 1.9" | `SCREEN_19` | 320x170 | ST7789 |
-| 2.0" | `SCREEN_20` | 320x240 | ST7789 |
-| 2.2", 2.4" or 2.8" | `SCREEN_28` | 320x240 | ILI9341 |
+| Screen | Name | Pixels | Chip | Ready-made setups |
+|---|---|---|---|---|
+| 0.96" | `SCREEN_096` | 160x80 | ST7735S | `xiao_s3_096` |
+| 1.14", Adafruit Newxie (recommended) | `SCREEN_114` | 240x135 | ST7789 | `pod`, `pod_full` |
+| 1.14", other makes | `SCREEN_114` | 240x135 | ST7789 | `xiao_s3_114`, `xiao_c3_114`, `esp32_full`, `t_display` |
+| 1.3" or 1.54" square | `SCREEN_13` | 240x240 | ST7789 | `xiao_s3_13` |
+| 1.3" square, 7 pins, no CS | `SCREEN_13_NOCS` | 240x240 | ST7789 | `esp32_13` |
+| 1.47" | `SCREEN_147` | 320x172 | ST7789 | `xiao_s3_147`, `ws_147` |
+| 1.8" | `SCREEN_18` | 160x128 | ST7735S | `esp32_18` |
+| 1.9" | `SCREEN_19` | 320x170 | ST7789 | `s3_dev_19` |
+| 2.0" | `SCREEN_20` | 320x240 | ST7789 | `xiao_s3_20` |
+| 2.2", 2.4" or 2.8" | `SCREEN_28` | 320x240 | ILI9341 | `esp32_28` |
 
 Not supported: ESP32-S2 (no Bluetooth), ESP32-C6 (needs a newer toolkit), round, e-paper and parallel screens.
 
@@ -168,7 +169,7 @@ The phone page's GPS follows the phone, not the car, unless the car has its own 
 Checkpoint and hazard reports, traffic, and the route when no phone is sending directions. With no sensor or throttle signal at all, the battery, motor and trail readings are made up too and marked DEMO. Once one is fitted, whatever has no sensor shows `--`; motor temperature always does.
 
 ## Tested so far
-Every screen shape, the sound, and the handling of phone messages, motion and GPS readings, and recording and downloading runs are tested on a PC with made-up data. The GPX file passes the official GPX 1.1 check, and all twelve setups in `platformio.ini` compile. **Nothing has run on real hardware yet**: screen offsets and colours, frame rate, the Bluetooth link, the sensors, the speaker, saving runs and the Wi-Fi download still need a real board.
+Every screen shape, the sound, and the handling of phone messages, motion and GPS readings, and recording and downloading runs are tested on a PC with made-up data. The GPX file passes the official GPX 1.1 check, and all fifteen setups in `platformio.ini` compile. **Nothing has run on real hardware yet**: screen offsets and colours, frame rate, the Bluetooth link, the sensors, the speaker, saving runs and the Wi-Fi download still need a real board.
 
 ## For developers
 `src/dash.cpp` screens, `src/gfx.h` drawing, `src/ios.h` iPhone messages, `src/android.h` Gadgetbridge messages, `src/board.h` boards, screens and pins, `src/extras.h` sensors and speaker, `src/motion.h` tilt and g-force, `src/gps.h` GPS text, `src/track.h` recording and GPX, `src/share.h` storage and Wi-Fi download, `src/sound.h` engine and tones, `docs/PROTOCOL.md` phone messages.

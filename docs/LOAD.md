@@ -39,22 +39,35 @@ python3 -m venv .venv
 From here on the commands are written for Windows. On macOS and Linux, type `.venv/bin/pio` instead of `.venv\Scripts\pio`.
 
 ## 5. Pick your setup
-| Your board and screen | Setup name |
-|---|---|
-| XIAO ESP32S3 + Adafruit Newxie 1.14" | `pod` |
-| The same, with motion sensor, GPS, battery and speaker | `pod_full` |
-| XIAO ESP32S3 + another 1.14" ST7789 | `xiao_s3_114` |
-| XIAO ESP32S3 + 0.96" | `xiao_s3_096` |
-| XIAO ESP32C3 + 1.14" | `xiao_c3_114` |
-| ESP32 dev board + 1.14", with every extra | `esp32_full` |
-| ESP32 dev board + 1.3" square, 7 pins | `esp32_13` |
-| ESP32 dev board + 1.8" | `esp32_18` |
-| ESP32 dev board + 2.2", 2.4" or 2.8" ILI9341 | `esp32_28` |
-| ESP32-S3 dev board + 1.9" | `s3_dev_19` |
-| LILYGO T-Display | `t_display` |
-| Waveshare ESP32-S3-LCD-1.47 | `ws_147` |
+Find your screen, then take the setup for your board:
 
-**Something else, or only some of the extras?** Open `platformio.ini` in a text editor, copy the block closest to yours to the end of the file, and give it a new name, such as `[env:mine]`. Then change the board, screen and pins. For example, a Newxie pod with only a GPS:
+| Screen | Name | Pixels | Chip | Ready-made setups |
+|---|---|---|---|---|
+| 0.96" | `SCREEN_096` | 160x80 | ST7735S | `xiao_s3_096` |
+| 1.14", Adafruit Newxie (recommended) | `SCREEN_114` | 240x135 | ST7789 | `pod`, `pod_full` |
+| 1.14", other makes | `SCREEN_114` | 240x135 | ST7789 | `xiao_s3_114`, `xiao_c3_114`, `esp32_full`, `t_display` |
+| 1.3" or 1.54" square | `SCREEN_13` | 240x240 | ST7789 | `xiao_s3_13` |
+| 1.3" square, 7 pins, no CS | `SCREEN_13_NOCS` | 240x240 | ST7789 | `esp32_13` |
+| 1.47" | `SCREEN_147` | 320x172 | ST7789 | `xiao_s3_147`, `ws_147` |
+| 1.8" | `SCREEN_18` | 160x128 | ST7735S | `esp32_18` |
+| 1.9" | `SCREEN_19` | 320x170 | ST7789 | `s3_dev_19` |
+| 2.0" | `SCREEN_20` | 320x240 | ST7789 | `xiao_s3_20` |
+| 2.2", 2.4" or 2.8" | `SCREEN_28` | 320x240 | ILI9341 | `esp32_28` |
+
+The name tells you the board:
+
+| Setup name | Board |
+|---|---|
+| `pod` | XIAO ESP32S3 with the Newxie, no extras |
+| `pod_full` | The same, with motion sensor, GPS, battery and speaker |
+| starts with `xiao_s3` | XIAO ESP32S3 |
+| starts with `xiao_c3` | XIAO ESP32C3 |
+| starts with `esp32` | ESP32 dev board. `esp32_full` has every extra switched on |
+| starts with `s3_dev` | ESP32-S3 dev board |
+| `t_display` | LILYGO T-Display, screen built in |
+| `ws_147` | Waveshare ESP32-S3-LCD-1.47, screen built in |
+
+**Another board with that screen, or only some of the extras?** Open `platformio.ini` in a text editor, copy the block closest to yours to the end of the file, and give it a new name, such as `[env:mine]`. Then change the board, screen and pins. For example, a Newxie pod with only a GPS:
 ```
 [env:mine]
 board = seeed_xiao_esp32s3
