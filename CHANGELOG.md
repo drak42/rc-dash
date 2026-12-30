@@ -4,6 +4,8 @@ Versions are `major.minor.patch`: patch for fixes, minor for new features, major
 
 ## [Unreleased]
 ### Added
+- Colour themes: Daylight, Midnight, Neon, Racing green and High contrast, beside the original, now called Trail. Hold the button on the home page to change, or pick one on the phone page
+- Your own colours: choose ten on the phone page with a live preview and a warning when something is hard to read, and share them as text. Messages `C:` and `P:`
 - Loading guide: how to get the software onto the ESP32, step by step, with a setup name for each board and help for when it fails
 - Build guide: a complete list of parts, small components and tools. It now names the XIAO's antenna, which was missing
 - Ready-made setups for the 1.3" or 1.54" square, 1.47" and 2.0" screens, so every supported screen has one

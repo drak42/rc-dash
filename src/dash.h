@@ -3,6 +3,7 @@
 #pragma once
 #include "gfx.h"
 #include "sound.h"
+#include "theme.h"
 enum View{V_BOOT,V_HOME,V_NAV,V_MUSIC,V_CAR,V_TRAIL,V_RUN,V_COUNT,V_SHARE};
 struct Seg{int16_t x0,y0,x1,y1;uint8_t cls;};               // metres, y = north. cls 0 lane, 1 street, 2 main road
 struct Phone{ bool link=false,fix=false; int hh=-1,mm=0; uint32_t tsync=0; int batt=-1; float x=0,y=0,kph=0,hdg=0; uint32_t tfix=0;
@@ -10,6 +11,7 @@ struct Phone{ bool link=false,fix=false; int hh=-1,mm=0; uint32_t tsync=0; int b
   bool nav=false; int ndir=0; char ndist[12]="",ninstr[48]="",neta[12]=""; uint32_t tnav=0; }; // real directions from the phone
 enum RunState{R_NONE,R_GPS,R_READY,R_ON,R_FULL,R_OFF,R_BAD};   // no recorder, waiting for GPS, waiting for the car to move, recording, storage full, switched off, storage broken
 struct Run{ int state=R_NONE; float m=0,top=0; uint32_t secs=0; int saved=0,used=0; bool lost=false; }; // metres, km/h, runs kept, percent of the space used
+struct Pal{Col back,box,bar,text,soft,main,two,three,land,road;}; // the theme in use, as screen colours
 class Dash{
 public:
   void begin(uint16_t*buf,int w,int h);
@@ -28,6 +30,8 @@ public:
   void setRun(const Run&r); // the recorder in the car, see track.h
   void share(const char*net,const char*pass,int step,const uint8_t*qr,int n); // the get-your-runs screen. qr = n x n bytes, 1 = dark
   float volts()const{return hasBat_?volts_:0;} bool tilt(float&p,float&r)const{p=pit_;r=rol_;return hasMot_;} bool hasRun()const{return run_.state!=R_NONE;} const Run&run()const{return run_;}
+  void setTheme(int i); void setOwn(const uint32_t*c); void nextTheme(); int theme()const{return theme_;} // colours, see theme.h
+  uint32_t own[NCOL]={}; bool hasOwn=false; int ownEdits=0; // the owner's colours, message P:
   bool keepRuns=true;      // record runs, message K:
   bool fitted=false;       // real sensors: never invent a reading, show -- instead
   bool demoSound=false;    // engine and turn tones for the made-up drive, for the simulator
@@ -35,7 +39,7 @@ public:
   bool night=false,autoNight=true;
   Phone ph;
 private:
-  Canvas c; uint32_t now_=0,last_=0,tview_=0,tnote_=0; int v_=V_BOOT,prev_=V_NAV; float dt_=0;
+  Pal th={}; int theme_=0; Canvas c; uint32_t now_=0,last_=0,tview_=0,tnote_=0; int v_=V_BOOT,prev_=V_NAV; float dt_=0;
   char line_[256]; int ln_=0; char nt_[32]="",nb_[64]=""; bool note_=false;
   static const int MAXS=420,MAXR=160,MAXT=16;
   Seg demo_[220],real_[MAXS]; int nd_=0,nr_=0; bool useReal_=false,loading_=false;

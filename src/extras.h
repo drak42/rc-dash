@@ -51,7 +51,8 @@ static void soundBegin(){ const bool pdm=PIN_SPK_BCLK<0; i2s_config_t c={};c.mod
 static volatile uint32_t wLast=0,wGap=0;
 static void IRAM_ATTR wheelIsr(){uint32_t t=micros(),g=t-wLast;if(g>1000){wGap=g;wLast=t;}}
 static Gps gps;
-static void begin(Dash&d){ store.begin("extras");snd=&d.snd;d.cells=BAT_CELLS;d.volume=store.getInt("vol",70);d.engine=store.getBool("engine",true);d.keepRuns=store.getBool("runs",true);
+static void colours(Dash&d){store.begin("extras");if(store.getBytesLength("own")==sizeof d.own&&store.getBytes("own",d.own,sizeof d.own)==sizeof d.own)d.hasOwn=true;d.setTheme(store.getInt("theme",0));} // before the first picture
+static void begin(Dash&d){ snd=&d.snd;d.cells=BAT_CELLS;d.volume=store.getInt("vol",70);d.engine=store.getBool("engine",true);d.keepRuns=store.getBool("runs",true);
 #if HAS_RUNS
   if(!runs::begin())Serial.println("runs: storage problem");else Serial.printf("runs: %d saved\n",runs::saved);
 #endif
@@ -76,5 +77,6 @@ static void poll(Dash&d,uint32_t now){
 #endif
   if(PIN_BAT>=0){static uint32_t t=0;if(now-t>200){t=now;uint32_t s=0;for(int i=0;i<8;i++)s+=analogReadMilliVolts(PIN_BAT);d.setBattery(s/8000.f*BAT_RATIO);}}
   if(PIN_WHEEL>=0){noInterrupts();uint32_t g=wGap,l=wLast;interrupts();uint32_t q=micros()-l;if(q>g)g=q;d.setWheel(!l||g>1500000?0:WHEEL_MM*3600.f/g);}
-  static int vol=-1;static bool en=true,kr=true;static uint32_t tv=0;if(vol<0){vol=d.volume;en=d.engine;kr=d.keepRuns;}if((vol!=d.volume||en!=d.engine||kr!=d.keepRuns)&&now-tv>2000){tv=now;vol=d.volume;en=d.engine;kr=d.keepRuns;store.putInt("vol",vol);store.putBool("engine",en);store.putBool("runs",kr);} }
+  static int vol=-1;static bool en=true,kr=true;static uint32_t tv=0;if(vol<0){vol=d.volume;en=d.engine;kr=d.keepRuns;}if((vol!=d.volume||en!=d.engine||kr!=d.keepRuns)&&now-tv>2000){tv=now;vol=d.volume;en=d.engine;kr=d.keepRuns;store.putInt("vol",vol);store.putBool("engine",en);store.putBool("runs",kr);}
+  static int col=-1,ed=0;static uint32_t tc=0;if(col<0){col=d.theme();ed=d.ownEdits;tc=now;}if((col!=d.theme()||ed!=d.ownEdits)&&now-tc>2000){tc=now;if(ed!=d.ownEdits){ed=d.ownEdits;store.putBytes("own",d.own,sizeof d.own);}col=d.theme();store.putInt("theme",col);} }
 }

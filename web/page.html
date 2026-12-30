@@ -7,12 +7,20 @@
 h1{font-size:20px;margin:0 0 12px}h2{font-size:16px;margin:0 0 10px}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:12px}
 .dash{background:#050608;border-radius:14px;padding:12px}canvas{width:100%;display:block;border-radius:6px;image-rendering:auto}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row+.row,.row+p,p+.row{margin-top:10px}
 button,select,input{font:inherit;color:inherit;border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:9px 14px;min-height:44px}button{cursor:pointer}button.go{background:var(--go);color:var(--goi);border-color:var(--go);font-weight:600}input[type=text]{flex:1;min-width:130px}
-label.t{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:8px 0}label.t input{width:20px;height:20px;min-height:0;margin:2px 0 0}p{margin:0;color:var(--mut);font-size:14px}:focus-visible{outline:3px solid var(--go);outline-offset:2px}input[type=range]{flex:1;padding:0}
+label.t{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:8px 0}label.t input{width:20px;height:20px;min-height:0;margin:2px 0 0}p{margin:0;color:var(--mut);font-size:14px}:focus-visible{outline:3px solid var(--go);outline-offset:2px}input[type=range]{flex:1;padding:0}input[type=color]{width:52px;padding:4px;flex:none}.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 16px;margin-top:10px}.cols label{display:flex;align-items:center;gap:10px}[hidden]{display:none!important}
 </style></head><body><main>
 <h1>RC Dash</h1>
 <div class="dash"><canvas id="cv" width="240" height="135" role="img" aria-label="Live preview of the dash screen"></canvas></div>
 <div class="row" style="margin-top:12px"><button id="bn">Next screen</button><button id="bh">Home</button><select id="sz" aria-label="Screen size"><option value="240,135">1.14 inch</option><option value="160,80">0.96 inch</option><option value="320,172">1.47 inch</option><option value="320,170">1.9 inch</option><option value="160,128">1.8 inch</option><option value="240,240">1.3 inch square</option><option value="320,240">2.0 to 2.8 inch</option></select><select id="nt" aria-label="Day or night"><option value="2">Auto</option><option value="0">Day</option><option value="1">Night</option></select></div>
 <section><h2>Connect the car</h2><div class="row"><button class="go" id="bc">Connect by Bluetooth</button></div><p id="st" role="status" style="margin-top:10px">Not connected. The preview above still works.</p></section>
+<section><h2>Colours</h2>
+<div class="row"><label for="cl">Theme</label><select id="cl"></select></div>
+<div id="ow" hidden><div class="cols" id="cs"></div>
+<div class="row" style="margin-top:10px"><label for="cf">Start again from</label><select id="cf"></select><button id="cc">Copy these colours</button></div>
+<div class="row"><input type="text" id="ct" aria-label="Your colours as text" spellcheck="false" autocomplete="off"><button id="cu">Use this text</button></div>
+<p>Share the text to give someone your colours, or paste theirs here.</p></div>
+<p id="cw" role="status"></p>
+<p>The car remembers its colours. Red and amber warnings look the same in every theme.</p></section>
 <section><h2>Live driving</h2>
 <label class="t"><input type="checkbox" id="gps"><span>Use this phone's GPS<br><small>Speed, direction and position come from the phone.</small></span></label>
 <label class="t"><input type="checkbox" id="osm"><span>Show the real streets around me<br><small>Sends your location to the OpenStreetMap Overpass service to fetch the map.</small></span></label>
@@ -42,6 +50,12 @@ const wayD=(w,p)=>{let m=1e9;for(let i=1;i<w.p.length;i++)m=Math.min(m,segD(p,w.
 function roadLines(ways,pos,max=410){const L=['R:c'];let n=0;for(const w of ways.map(w=>({w,d:wayD(w,pos)-w.c*60})).sort((a,b)=>a.d-b.d).map(x=>x.w)){let s='R:'+w.c,k=0;for(let i=0;i<w.p.length;i++){if(i&&++n>max)break;s+=','+w.p[i];if(++k>=12&&i<w.p.length-1){L.push(s);s='R:'+w.c+','+w.p[i];k=1}}if(k>1)L.push(s);if(n>max)break}L.push('R:e');return L}
 function nearest(ways,pos){let b=null,m=30;for(const w of ways)if(w.n){const d=wayD(w,pos);if(d<m){m=d;b=w}}return b}
 const query=(la,lo,r)=>`[out:json][timeout:20];way(around:${r},${la.toFixed(5)},${lo.toFixed(5)})[highway];out tags geom;`;
+// colours: ten of them, the same order as src/theme.h
+const PART=['Background','Boxes','Top bar','Text','Soft text','Main colour','Second colour','Third colour','Map land','Map roads'];
+const lum=h=>{const v=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2]},ratio=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const PAIR=[[3,0,4.5],[3,1,4.5],[3,2,4.5],[4,0,4.5],[4,1,4.5],[4,2,4.5],[5,0,3],[5,1,3],[6,0,3],[7,0,3],[5,8,2]]; // what is drawn on what, and the least contrast it needs
+const weak=c=>PAIR.filter(([a,b,m])=>ratio(c[a],c[b])<m).map(([a,b])=>PART[a]+' on '+PART[b].toLowerCase());
+const palette=c=>'P:'+c.map(x=>x.slice(1).toUpperCase()).join(','),readPalette=s=>{const m=String(s).trim().replace(/^P:/i,'').split(',').map(x=>x.trim().replace(/^#/,''));return m.length==PART.length&&m.every(x=>/^[0-9a-f]{6}$/i.test(x))?m.map(x=>'#'+x.toLowerCase()):null};
 //</core>
 const $=i=>document.getElementById(i),SVC='7c5d0001-5b1e-4f0a-9d3e-52c0da5b0a10',CHR='7c5d0002-5b1e-4f0a-9d3e-52c0da5b0a10';
 let ex,W=240,H=135,ch=null,q=[],busy=false,org=null,pos=[0,0],ways=[],last=null,asked=null,watch=null,loading=false,lastSt='',linked=false;const keep={};
@@ -59,12 +73,25 @@ $('bm').onclick=()=>{put('M',`M:${clean($('mt').value||'My song')}|${clean($('ma
 $('bn').onclick=()=>{ex.next();if(ch)send('V:'+ex.view())};$('bh').onclick=()=>{ex.home();if(ch)send('V:1')};$('nt').onchange=e=>ex.night(+e.target.value);
 $('sz').onchange=e=>{[W,H]=e.target.value.split(',').map(Number);$('cv').width=W;$('cv').height=H;ex.init(W,H);setup();if(linked){ex.link(1);Object.values(keep).forEach(l=>local([].concat(l).join('\n')+'\n'))}};
 setInterval(()=>linked&&hello(),60000);
+// colours
+let own=null,theme=0,TH=[];const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}},isOwn=()=>theme==TH.length;
+const colourLine=()=>isOwn()?palette(own):'C:'+theme;
+function colourUi(){$('cl').value=theme;$('ow').hidden=!isOwn();const c=isOwn()?own:TH[theme].c;if(isOwn()){own.forEach((x,i)=>$('c'+i).value=x);$('ct').value=palette(own).slice(2)}const w=isOwn()?weak(c):[];$('cw').textContent=w.length?'Hard to read: '+w.join(', ')+'.':''}
+function paint(tell){colourUi();local(colourLine()+'\n');store('rcdash.theme',isOwn()?'own':theme);if(own)store('rcdash.own',palette(own));if(tell){keep.C=colourLine();if(ch){q.push(enc.encode(colourLine()+'\n'));pump()}}}
+function colours(){const m=()=>new Uint8Array(ex.memory.buffer),str=p=>{let s='';for(const b=m();b[p];p++)s+=String.fromCharCode(b[p]);return s};for(let i=0;i<ex.themes();i++)TH.push({n:str(ex.theme_name(i)),c:[...new Uint32Array(ex.memory.buffer,ex.theme_rgb(i),PART.length)].map(v=>'#'+v.toString(16).padStart(6,'0'))});
+ TH.forEach((t,i)=>{$('cl').add(new Option(t.n,i));$('cf').add(new Option(t.n,i))});$('cl').add(new Option('Your own',TH.length));$('cf').selectedIndex=-1;
+ PART.forEach((n,i)=>{const l=document.createElement('label'),x=document.createElement('input');x.type='color';x.id='c'+i;x.oninput=()=>{own[i]=x.value;paint(false)};x.onchange=()=>{own[i]=x.value;paint(true)};l.append(x,n);$('cs').append(l)});
+ own=readPalette(store('rcdash.own')||'');const s=store('rcdash.theme');theme=s=='own'&&own?TH.length:TH[+s]?+s:0;colourUi()}
+$('cl').onchange=e=>{const was=theme;theme=+e.target.value;if(isOwn()&&!own)own=TH[was].c.slice();paint(true)};
+$('cf').onchange=e=>{own=TH[+e.target.value].c.slice();e.target.selectedIndex=-1;paint(true)};
+$('cu').onclick=()=>{const c=readPalette($('ct').value);if(!c){$('cw').textContent='That text is not a set of colours. It needs ten, such as 1A201D, with commas between them.';return}own=c;paint(true)};
+$('cc').onclick=async()=>{try{await navigator.clipboard.writeText(palette(own).slice(2));$('cw').textContent='Copied.'}catch(e){$('ct').select();$('cw').textContent='Copy the marked text.'}};
 // trail page and sound
 const val=i=>+$(i).value,quiet=l=>{local(l+'\n');if(ch){q.push(enc.encode(l+'\n'));pump()}};let au=null,at=0;
-function setup(){ex.demo($('so').checked?1:0);local('A:'+val('vo')+'\n')}
+function setup(){ex.demo($('so').checked?1:0);local('A:'+val('vo')+'\n');local(colourLine()+'\n')}
 function extras(){if(val('th'))ex.throttle(val('th')/100);if(val('ro')||val('pi'))ex.motion(val('pi'),val('ro'),0,0)}
 function play(){if(!au||au.state!='running'||!ex)return;if(at<au.currentTime)at=au.currentTime+.05;while(at<au.currentTime+.18){const b=au.createBuffer(1,800,16000),o=b.getChannelData(0),s=new Int16Array(ex.memory.buffer,ex.sound(800),800);for(let i=0;i<800;i++)o[i]=s[i]/32768;const n=au.createBufferSource();n.buffer=b;n.connect(au.destination);n.start(at);at+=.05}}
 $('so').onchange=async e=>{if(e.target.checked){au=au||new AudioContext({sampleRate:16000});await au.resume();if(!au.iv)au.iv=setInterval(play,40)}else if(au)await au.suspend();setup()};
 $('hn').onclick=()=>quiet('H:1');$('vo').onchange=()=>quiet('A:'+val('vo'));$('tp').onclick=()=>quiet('V:5');$('rp').onclick=()=>quiet('V:6');$('rk').onchange=e=>{if(e.target.value)quiet('K:'+e.target.value)};
-WebAssembly.instantiate(Uint8Array.from(atob(WASM),c=>c.charCodeAt(0)),{wasi_snapshot_preview1:new Proxy({},{get:()=>()=>0})}).then(({instance})=>{ex=instance.exports;if(ex._initialize)ex._initialize();ex.init(W,H);setup();const x=$('cv').getContext('2d'),t0=performance.now()-1000;const draw=()=>{extras();const p=ex.frame(performance.now()-t0);x.putImageData(new ImageData(new Uint8ClampedArray(ex.memory.buffer,p,W*H*4),W,H),0,0);requestAnimationFrame(draw)};draw()});
+WebAssembly.instantiate(Uint8Array.from(atob(WASM),c=>c.charCodeAt(0)),{wasi_snapshot_preview1:new Proxy({},{get:()=>()=>0})}).then(({instance})=>{ex=instance.exports;if(ex._initialize)ex._initialize();ex.init(W,H);colours();setup();const x=$('cv').getContext('2d'),t0=performance.now()-1000;const draw=()=>{extras();const p=ex.frame(performance.now()-t0);x.putImageData(new ImageData(new Uint8ClampedArray(ex.memory.buffer,p,W*H*4),W,H),0,0);requestAnimationFrame(draw)};draw()});
 </script></body></html>

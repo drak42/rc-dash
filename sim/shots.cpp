@@ -20,8 +20,15 @@ int main(int,char**a){int S[7][2]={{240,135},{160,80},{320,172},{240,240},{320,2
     // real directions: over the real streets, then without a position (big sign)
     feed("D:1|350 m|Queen Street|8:21\n");run(200);save(a[1],w,h,"Areal");CHECK(d->ph.nav&&d->ph.ndir==1);d->ph.fix=false;feed("D:-2|1.2 km|High St towards Tollgate Rd|8:21\n");run(80);save(a[1],w,h,"Bbig");feed("D:6|80 m|Take the 2nd exit onto SH1|8:21\n");run(80);save(a[1],w,h,"Cround");
     for(int i=-12;i<13;i++){char q[40];snprintf(q,40,"D:%d|9999 yd|x|\n",i);feed(q);run(40);}feed("D:\n");CHECK(!d->ph.nav);
+    // colours: every theme draws, a broken palette changes nothing, your own is kept beside the ready-made ones
+    d->setLink(false);d->setLink(true);run(6000);feed("C:9\nC:6\nC:-1\nC:x\n");CHECK(d->theme()==0&&!d->hasOwn);
+    for(const char*x:{"P:\n","P:112233\n","P:112233,445566,778899,AABBCC,DDEEFF,001122,334455,667788,99AABB\n","P:112233,445566,778899,AABBCC,DDEEFF,001122,334455,667788,99AABB,CCDDE\n","P:112233,445566,778899,AABBCC,DDEEFF,001122,334455,667788,99AABB,CCDDEEF\n","P:112233,445566,778899,AABBCC,DDEEFF,001122,334455,667788,99AABB,CCDDEE,1\n","P:11223g,445566,778899,AABBCC,DDEEFF,001122,334455,667788,99AABB,CCDDEE\n"}){feed(x);CHECK(!d->hasOwn&&d->theme()==0);}
+    feed("P:112233,445566,778899,AABBCC,DDEEFF,001122,334455,667788,99AABB,ccddee\n");CHECK(d->hasOwn&&d->theme()==NTHEMES&&d->own[0]==0x112233&&d->own[9]==0xCCDDEE);d->nextTheme();CHECK(d->theme()==0);for(int i=0;i<NTHEMES;i++)d->nextTheme();CHECK(d->theme()==NTHEMES);
+    {uint32_t z=1000;for(int i=0;i<NTHEMES;i++){Dash*e=new Dash;e->begin(B,w,h);char q[8];snprintf(q,8,"C:%d\n",i);e->feed(q,strlen(q));CHECK(e->theme()==i);z=1000;auto to=[&](int v,int ms){if(v)e->go(v);for(int k=0;k<ms;k+=40)e->frame(z+=40);char n[24];snprintf(n,24,"T%d_%d%s",i,v,e->night?"n":"");save(a[1],w,h,n);};
+      for(int k=0;k<3000;k+=40)e->frame(z+=40);to(V_HOME,800);to(V_NAV,9000);e->autoNight=false;e->night=true;to(V_NAV,80);e->night=false;to(V_MUSIC,400);to(V_CAR,400);to(V_TRAIL,1500);to(V_RUN,400);delete e;}}
+    feed("C:0\n");CHECK(d->theme()==0&&d->hasOwn);
     // rubbish from the air must not break anything
-    srand(3);for(int k=0;k<4000;k++){char q[300];int n=rand()%299;for(int i=0;i<n;i++)q[i]=rand()%4?"TGBLSMNVRDOAEHK:,|-0123456789ce\n"[rand()%33]:(char)rand();d->feed(q,n);if(k%50==0)run(40);}feed("\nG:nan,1,2,3\nG:1e30,0,0,0\nT:99,99\n");run(200);CHECK(isfinite(d->ph.x));CHECK(d->ph.hh<24);
+    srand(3);for(int k=0;k<4000;k++){char q[300];int n=rand()%299;for(int i=0;i<n;i++)q[i]=rand()%4?"TGBLSMNVRDOAEHKCP:,|-0123456789ce\n"[rand()%35]:(char)rand();d->feed(q,n);if(k%50==0)run(40);}feed("\nG:nan,1,2,3\nG:1e30,0,0,0\nT:99,99\n");run(200);CHECK(isfinite(d->ph.x));CHECK(d->ph.hh<24);
     // strips must give exactly the same picture as the whole screen
     for(int v=V_HOME;v<V_COUNT;v++){d->go(v);d->tick(t+=700);d->draw(B,0,h);int r=(h+2)/3;for(int y=0;y<h;y+=r){int e=y+r>h?h:y+r;d->draw(B2+y*w,y,e);}CHECK(!memcmp(B,B2,w*h*2));}
     d->setLink(false);d->go(V_NAV);for(int i=0;i<2400;i++)d->frame(t+=170);for(int i=0;i<64;i++)CHECK(B[w*h+i]==0xBEEF);

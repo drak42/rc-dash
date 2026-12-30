@@ -17,6 +17,8 @@ Text lines ending in `\n`, at most 255 characters, split over writes in any way.
 | `A:percent` | sound volume, remembered |
 | `E:0` or `E:1` | engine sound off or on, remembered |
 | `K:0` or `K:1` | recording of runs off or on, remembered |
+| `C:n` | colour theme, remembered: 0 Trail, 1 Daylight, 2 Midnight, 3 Neon, 4 Racing green, 5 High contrast, 6 your own (ignored until `P:` has set it) |
+| `P:RRGGBB,...` | your own ten colours, remembered and shown at once: background, boxes, top bar, text, soft text, main, second, third, map land, map roads. Anything but exactly ten is ignored |
 | `H:n` | play a tone: 1 horn, 2 message, 3 turn, 4 warning, 5 start, 6 click |
 | `R:c` ... `R:class,x,y,x,y,...` ... `R:e` | streets: clear, lines (0 path, 1 street, 2 main), done; up to 420 pieces |
 

@@ -54,7 +54,7 @@ void setup(){
   Serial.begin(115200);
   // whole screen in memory if it fits beside Bluetooth, otherwise in 2, 3 or more strips
   for(int n=1;n<=12&&!buf;n++){rows=(SCR_H+n-1)/n;size_t need=SCR_W*rows*2;if(heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)>need+110000||n==12)buf=(uint16_t*)heap_caps_malloc(need,MALLOC_CAP_INTERNAL|MALLOC_CAP_DMA);} if(!buf){Serial.println("no memory for the screen");while(true)delay(1000);}
-  prefs.begin("dash");flip=prefs.getBool("flip",false);lcd.init();lcd.setRotation(flip?3:1);lcd.setBrightness(0);lcd.fillScreen(0); dash.begin(buf,SCR_W,SCR_H);Serial.printf("RC dash v" DASH_VERSION ", screen %dx%d, %d rows at a time\n",SCR_W,SCR_H,rows);
+  prefs.begin("dash");flip=prefs.getBool("flip",false);lcd.init();lcd.setRotation(flip?3:1);lcd.setBrightness(0);lcd.fillScreen(0); dash.begin(buf,SCR_W,SCR_H);ex::colours(dash);Serial.printf("RC dash v" DASH_VERSION ", screen %dx%d, %d rows at a time\n",SCR_W,SCR_H,rows);
   pinMode(P_BTN,INPUT_PULLUP);if(P_BTN2>=0)pinMode(P_BTN2,INPUT_PULLUP); if(P_THR>=0){pinMode(P_THR,INPUT_PULLDOWN);attachInterrupt(digitalPinToInterrupt(P_THR),thrIsr,CHANGE);}
 #if HAS_RUNS  // the button was held on the Run page: hand out the runs over Wi-Fi instead of starting normally
   if(prefs.getBool("share",false)){prefs.putBool("share",false);lcd.setBrightness(200);runs::share(dash,prefs,BT_NAME,pressed,show);}
@@ -75,8 +75,8 @@ void loop(){
   if(mid&&now-tmid>1500){dash.feed("\n",1);mid=false;}if(!mid)tmid=now; if(!mid)while((n=xStreamBufferReceive(rxi,q,sizeof q,0))>0)dash.feed(q,n);
   if(!mid){droid.pageGps=tpage&&now-tpage<10000;guard=0;while(guard++<16&&(n=xStreamBufferReceive(rxa,q,sizeof q,0))>0)droid.feed((const uint8_t*)q,n);}
   if(droid.wantsGps()){const char*m=Android::gpsOn();for(int k=strlen(m);k>0;){int l=k>20?20:k;uart->notify((const uint8_t*)m,l);m+=l;k-=l;delay(8);}} // yes please, send positions
-  // button: short press = next screen, hold = home (on the trail page: the car stands level now, clear the peaks), 4 seconds = turn the picture upside down (remembered)
-  bool b=pressed(); if(b&&!down){down=true;held=false;t0=now;} static bool turned=false,give=false;if(b&&!held&&now-t0>600){held=true;turned=false;if(dash.view()==V_RUN&&dash.hasRun()){turned=give=true;static const char m[]="\nN:Let go of the button|Restarting to share your runs\n";dash.feed(m,sizeof m-1);}else if(ex::found&&dash.view()==V_TRAIL){ex::wantLevel=true;turned=true;dash.levelled();}else dash.home();} if(b&&held&&!turned&&now-t0>4000){turned=true;flip=!flip;prefs.putBool("flip",flip);lcd.setRotation(flip?3:1);} if(!b&&down){down=false;if(!held&&now-t0>25)dash.next();}
+  // button: short press = next screen, hold = home, hold on the home page = next colours (on the trail page: the car stands level now, clear the peaks), 4 seconds = turn the picture upside down (remembered)
+  bool b=pressed(); if(b&&!down){down=true;held=false;t0=now;} static bool turned=false,give=false,paint=false;if(b&&!held&&now-t0>600){held=true;turned=false;paint=dash.view()==V_HOME;if(dash.view()==V_RUN&&dash.hasRun()){turned=give=true;static const char m[]="\nN:Let go of the button|Restarting to share your runs\n";dash.feed(m,sizeof m-1);}else if(ex::found&&dash.view()==V_TRAIL){ex::wantLevel=true;turned=true;dash.levelled();}else dash.home();} if(b&&held&&!turned&&now-t0>4000){turned=true;flip=!flip;prefs.putBool("flip",flip);lcd.setRotation(flip?3:1);} if(!b&&down){down=false;if(!held&&now-t0>25)dash.next();else if(held&&paint&&!turned)dash.nextTheme();} // on letting go, so 4 seconds still only turns the picture
 #if HAS_RUNS
   if(give&&!b){runs::close();prefs.putBool("share",true);delay(50);ESP.restart();} // after letting go: on some boards this button also stops the board from starting
 #endif

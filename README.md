@@ -135,6 +135,19 @@ On the trail page with a motion sensor, hold does something else: it saves the w
 
 On the Run page, hold gets your recorded runs, see below.
 
+On the home page, hold and let go: next colour theme.
+
+## Colours
+![Every theme, one row each](docs/themes.png)
+
+There are six ready-made themes: Trail (the original), Daylight, Midnight, Neon, Racing green and High contrast. Change them with the button as above, or under **Colours** on the phone page. The dash remembers the last one.
+
+**Make your own:** pick "Your own" on the phone page. It starts as a copy of the theme you had, and you choose ten colours: background, boxes, top bar, text, soft text, three accent colours, map land and map roads. The preview changes as you pick, and the page warns you when something would be hard to read. Your colours also travel as one line of text, so you can share them or paste someone else's.
+
+Red and amber warnings look the same in every theme. The dash works out the night map, parks and water from your land and road colours.
+
+**No phone page?** Change the colours of a ready-made theme in `src/theme.h` and load the software again.
+
 ## Recorded runs
 With a GPS module fitted, the dash records each run by itself. Recording starts once the car has driven a few metres, and a red dot shows next to the clock. Each time you switch on, a new run begins.
 
@@ -163,7 +176,7 @@ Without street data the map page becomes one large turn sign. To avoid step 3's 
 
 **GPS and real streets, iPhone or Android:** these need the phone page, `web/index.html`, on an https address. Android: Chrome. iPhone: a Web Bluetooth browser such as Bluefy, not Safari. The page also sends typed songs and messages.
 
-The phone page's GPS follows the phone, not the car, unless the car has its own GPS module. "Show the real streets" sends the phone's location to the OpenStreetMap Overpass service. Anyone nearby can connect to the dash; it can only change what the screen shows, play or mute sounds, and turn recording on or off. It can't read your recorded runs.
+The phone page's GPS follows the phone, not the car, unless the car has its own GPS module. "Show the real streets" sends the phone's location to the OpenStreetMap Overpass service. Anyone nearby can connect to the dash; it can only change what the screen shows and its colours, play or mute sounds, and turn recording on or off. It can't read your recorded runs.
 
 ## Simulated, not measured
 Checkpoint and hazard reports, traffic, and the route when no phone is sending directions. With no sensor or throttle signal at all, the battery, motor and trail readings are made up too and marked DEMO. Once one is fitted, whatever has no sensor shows `--`; motor temperature always does.
