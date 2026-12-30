@@ -3,6 +3,10 @@
 Versions are `major.minor.patch`: patch for fixes, minor for new features, major when wiring, settings or phone messages stop working with older versions. Each version has a git tag such as `v0.1.0`. Versions below 1.0.0 are test versions.
 
 ## [Unreleased]
+
+## [0.4.0] - 2026-12-31
+Tested on a PC only, not on a real board or phone.
+
 ### Added
 - Colour themes: Daylight, Midnight, Neon, Racing green and High contrast, beside the original, now called Trail. Hold the button on the home page to change, or pick one on the phone page
 - Your own colours: choose ten on the phone page with a live preview and a warning when something is hard to read, and share them as text. Messages `C:` and `P:`

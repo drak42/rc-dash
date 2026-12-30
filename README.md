@@ -185,7 +185,7 @@ Checkpoint and hazard reports, traffic, and the route when no phone is sending d
 Every screen shape, the sound, and the handling of phone messages, motion and GPS readings, and recording and downloading runs are tested on a PC with made-up data. The GPX file passes the official GPX 1.1 check, and all fifteen setups in `platformio.ini` compile. **Nothing has run on real hardware yet**: screen offsets and colours, frame rate, the Bluetooth link, the sensors, the speaker, saving runs and the Wi-Fi download still need a real board.
 
 ## For developers
-`src/dash.cpp` screens, `src/gfx.h` drawing, `src/ios.h` iPhone messages, `src/android.h` Gadgetbridge messages, `src/board.h` boards, screens and pins, `src/extras.h` sensors and speaker, `src/motion.h` tilt and g-force, `src/gps.h` GPS text, `src/track.h` recording and GPX, `src/share.h` storage and Wi-Fi download, `src/sound.h` engine and tones, `docs/PROTOCOL.md` phone messages.
+`src/dash.cpp` screens, `src/theme.h` colour themes, `src/gfx.h` drawing, `src/ios.h` iPhone messages, `src/android.h` Gadgetbridge messages, `src/board.h` boards, screens and pins, `src/extras.h` sensors and speaker, `src/motion.h` tilt and g-force, `src/gps.h` GPS text, `src/track.h` recording and GPX, `src/share.h` storage and Wi-Fi download, `src/sound.h` engine and tones, `docs/PROTOCOL.md` phone messages.
 `sh tools/test.sh` tests on the PC (once first: `pio pkg install -e pod`), `sh tools/build_web.sh` rebuilds the page, `node sim/web_test.mjs` tests it.
 
 ## Support
